@@ -1,0 +1,212 @@
+// Services des collections identifiées par `id`
+import { Injectable, NotFoundException } from '@nestjs/common'
+import { DataSource } from 'typeorm'
+import { CollectionService } from '../commun/collection.service'
+import {
+  abonnementVersEntite, abonnementVersFront, clotureVersEntite, clotureVersFront, comptageVersEntite, comptageVersFront, depenseVersEntite, depenseVersFront, farineVersEntite, farineVersFront, invenduVersEntite, invenduVersFront, repasVersEntite, repasVersFront,
+  livraisonVersEntite, livraisonVersFront, Objet, produitVersEntite, produitVersFront, venteVersEntite, venteVersFront,
+} from '../commun/mappeurs'
+import { Abonnement, Cloture, Comptage, Depense, Farine, Invendu, Livraison, LivraisonLigne, Produit, Repas, Vente, VenteLigne } from '../entites'
+
+@Injectable()
+export class ProduitsService extends CollectionService<Produit> {
+  constructor(ds: DataSource) {
+    super(ds, { entite: Produit, alias: 'produit', libelle: 'Produit', versEntite: produitVersEntite, versFront: produitVersFront })
+  }
+}
+
+@Injectable()
+export class DepensesService extends CollectionService<Depense> {
+  constructor(ds: DataSource) {
+    super(ds, { entite: Depense, alias: 'depense', libelle: 'Dépense', versEntite: depenseVersEntite, versFront: depenseVersFront, avecDate: true })
+  }
+
+  async total(debut?: string, fin?: string) {
+    const liste = await this.entites({ debut, fin })
+    return { debut: debut ?? null, fin: fin ?? null, nombre: liste.length, total: liste.reduce((t, d) => t + d.montant, 0) }
+  }
+}
+
+@Injectable()
+export class AbonnementsService extends CollectionService<Abonnement> {
+  constructor(ds: DataSource) {
+    super(ds, { entite: Abonnement, alias: 'abonnement', libelle: 'Abonnement', versEntite: abonnementVersEntite, versFront: abonnementVersFront })
+  }
+}
+
+const evenement = (action: string) => ({ le: new Date().toISOString(), action })
+// Premier et dernier jour du mois AAAA-MM
+const bornesMois = (prefixe: string) => {
+  const [a, m] = prefixe.split('-').map(Number)
+  const dernier = new Date(Date.UTC(a, m, 0)).getUTCDate()
+  return { debut: `${prefixe}-01`, fin: `${prefixe}-${String(dernier).padStart(2, '0')}` }
+}
+const cleClient = (nom: string) => nom.trim().toLowerCase()
+const montantLivraison = (l: Objet) => (l.lignes || []).reduce((t: number, x: Objet) => t + x.quantite * x.prix, 0)
+const estPayee = (l: Objet) => !!l.paye || montantLivraison(l) > 0
+const quantiteLivraison = (l: Objet) => (l.lignes || []).reduce((t: number, x: Objet) => t + x.quantite, 0)
+const LIBELLES_STATUT: Record<string, string> = { 'a-livrer': 'Remise à livrer', livree: 'Livraison effectuée', annulee: 'Livraison annulée' }
+
+@Injectable()
+export class LivraisonsService extends CollectionService<Livraison> {
+  constructor(ds: DataSource) {
+    super(ds, {
+      entite: Livraison, alias: 'livraison', libelle: 'Livraison', versEntite: livraisonVersEntite, versFront: livraisonVersFront,
+      enfants: { entite: LivraisonLigne, cle: 'livraisonId' }, avecDate: true,
+    })
+  }
+
+  // Filtre client : recherche sans tenir compte des majuscules
+  async rechercher(filtre: { debut?: string; fin?: string; statut?: string; client?: string }) {
+    const liste = await this.lister({ debut: filtre.debut, fin: filtre.fin, statut: filtre.statut })
+    const q = filtre.client?.trim().toLowerCase()
+    return q ? liste.filter((l) => l.client.toLowerCase().includes(q)) : liste
+  }
+
+  async changerStatut(id: string, statut: 'a-livrer' | 'livree' | 'annulee', motif?: string) {
+    const l = await this.lire(id)
+    const action = `${LIBELLES_STATUT[statut]}${statut === 'annulee' && motif?.trim() ? ` : ${motif.trim()}` : ''}`
+    return this.enregistrer({ ...l, statut, historique: [...(l.historique || []), evenement(action)] })
+  }
+
+  // Relevés mensuels par client (même calcul que relevesMois du front)
+  async releves(mois: string) {
+    const prefixe = mois.slice(0, 7)
+    const livraisons = await this.lister({ ...bornesMois(prefixe), statut: 'livree' })
+    const parClient = new Map<string, Objet>()
+    for (const l of livraisons) {
+      const cle = cleClient(l.client)
+      const r = parClient.get(cle) || { cle, client: l.client, telephone: '', lieu: '', livraisons: [], pains: 0, montant: 0, regle: 0 }
+      r.livraisons.push(l)
+      r.pains += quantiteLivraison(l)
+      r.montant += montantLivraison(l)
+      if (estPayee(l)) r.regle += montantLivraison(l)
+      if (l.telephone) r.telephone = l.telephone
+      if (l.lieu) r.lieu = l.lieu
+      parClient.set(cle, r)
+    }
+    return [...parClient.values()]
+      .map((r): Objet => ({
+        ...r,
+        livraisons: r.livraisons.sort((a: Objet, b: Objet) => a.date.localeCompare(b.date) || a.numero.localeCompare(b.numero)),
+        reste: r.montant - r.regle,
+        statut: r.regle === 0 ? 'a-encaisser' : r.regle === r.montant ? 'regle' : 'partiel',
+      }))
+      .sort((a, b) => b.reste - a.reste || a.client.localeCompare(b.client, 'fr'))
+  }
+
+  // Marque payées les livraisons non réglées d'un client pour le mois
+  async encaisserReleve(mois: string, cle: string) {
+    const prefixe = mois.slice(0, 7)
+    const livraisons = await this.lister({ ...bornesMois(prefixe), statut: 'livree' })
+    const visees = livraisons.filter((l) => !estPayee(l) && cleClient(l.client) === cle.trim().toLowerCase())
+    if (!visees.length) throw new NotFoundException('Aucune livraison à encaisser pour ce client et ce mois')
+    const total = visees.reduce((t, l) => t + montantLivraison(l), 0)
+    await this.ds.transaction(async (m) => {
+      for (const l of visees) {
+        await this.enregistrer({ ...l, paye: true, historique: [...(l.historique || []), evenement(`Relevé du mois encaissé (${total} FCFA)`)] }, m)
+      }
+    })
+    return { encaissees: visees.length, montant: total }
+  }
+}
+
+@Injectable()
+export class VentesService extends CollectionService<Vente> {
+  constructor(ds: DataSource) {
+    super(ds, {
+      entite: Vente, alias: 'vente', libelle: 'Ticket', versEntite: venteVersEntite, versFront: venteVersFront,
+      enfants: { entite: VenteLigne, cle: 'venteId' }, avecDate: true,
+    })
+  }
+
+  async annuler(id: string) {
+    const t = await this.lire(id)
+    if (t.annule) return t
+    return this.enregistrer({ ...t, annule: true })
+  }
+}
+
+@Injectable()
+export class ComptagesService extends CollectionService<Comptage> {
+  constructor(ds: DataSource) {
+    super(ds, { entite: Comptage, alias: 'comptage', libelle: 'Comptage', versEntite: comptageVersEntite, versFront: comptageVersFront, avecDate: true })
+  }
+
+  // Total en caisse : dernier comptage de chaque jour et de chaque activité (caisses séparées),
+  // additionnés (comme totalEnCaisse du front). activite : limite à une caisse.
+  async total(debut?: string, fin?: string, activite?: string) {
+    const parJour = new Map<string, Objet>()
+    for (const c of await this.lister({ debut, fin })) {
+      if (activite && c.activite !== activite) continue
+      const cle = `${c.date}|${c.activite}`
+      const p = parJour.get(cle)
+      if (!p || c.le > p.le) parJour.set(cle, c)
+    }
+    const derniers = [...parJour.values()].sort((a, b) => b.le.localeCompare(a.le))
+    return { montant: derniers.reduce((t, c) => t + c.montant, 0), jours: new Set(derniers.map((c) => c.date)).size, dernier: derniers[0] ?? null, parJour: derniers }
+  }
+}
+
+@Injectable()
+export class FarineService extends CollectionService<Farine> {
+  constructor(ds: DataSource) {
+    super(ds, { entite: Farine, alias: 'farine', libelle: 'Farine du jour', versEntite: farineVersEntite, versFront: farineVersFront, avecDate: true })
+  }
+
+  // Kilos utilisés sur la période + farine restante au dernier jour renseigné
+  async total(debut?: string, fin?: string) {
+    const liste = (await this.lister({ debut, fin })).sort((a, b) => a.date.localeCompare(b.date))
+    const utilises = liste.filter((f) => f.kg != null)
+    const kg = Math.round(utilises.reduce((t, f) => t + f.kg, 0) * 100) / 100
+    const dernierStock = [...liste].reverse().find((f) => f.restant != null)
+    return {
+      debut: debut ?? null,
+      fin: fin ?? null,
+      kg,
+      jours: utilises.length,
+      restant: dernierStock?.restant ?? null,
+      dateRestant: dernierStock?.date ?? null,
+      parJour: liste,
+    }
+  }
+}
+
+@Injectable()
+export class InvendusService extends CollectionService<Invendu> {
+  constructor(ds: DataSource) {
+    super(ds, { entite: Invendu, alias: 'invendu', libelle: 'Invendus', versEntite: invenduVersEntite, versFront: invenduVersFront, avecDate: true })
+  }
+
+  // Totaux des invendus de la période (jour de fabrication)
+  async total(debut?: string, fin?: string) {
+    const liste = await this.lister({ debut, fin })
+    const t = { jete: 0, donne: 0, revendu: 0, transforme: 0 }
+    for (const x of liste) for (const k of Object.keys(t) as (keyof typeof t)[]) t[k] += x[k] || 0
+    return { debut: debut ?? null, fin: fin ?? null, ...t, parJour: liste }
+  }
+}
+
+@Injectable()
+export class CloturesService extends CollectionService<Cloture> {
+  constructor(ds: DataSource) {
+    super(ds, { entite: Cloture, alias: 'cloture', libelle: 'Clôture', versEntite: clotureVersEntite, versFront: clotureVersFront, avecDate: true })
+  }
+}
+
+@Injectable()
+export class RepasService extends CollectionService<Repas> {
+  constructor(ds: DataSource) {
+    super(ds, { entite: Repas, alias: 'repas', libelle: 'Repas du personnel', versEntite: repasVersEntite, versFront: repasVersFront, avecDate: true })
+  }
+
+  // Sommes prises pour les repas du personnel sur la période
+  async total(debut?: string, fin?: string) {
+    const liste = await this.lister({ debut, fin })
+    const petitDejeuner = liste.reduce((t, x) => t + (x.petitDejeuner || 0), 0)
+    const dejeuner = liste.reduce((t, x) => t + (x.dejeuner || 0), 0)
+    return { debut: debut ?? null, fin: fin ?? null, petitDejeuner, dejeuner, total: petitDejeuner + dejeuner, jours: liste.length, parJour: liste }
+  }
+}
+
+export const SERVICES_COLLECTIONS = [ProduitsService, DepensesService, AbonnementsService, LivraisonsService, VentesService, ComptagesService, FarineService, InvendusService, CloturesService, RepasService]

@@ -1,0 +1,166 @@
+// Validation des corps de requête (class-validator).
+// Les champs inconnus sont acceptés et conservés dans la colonne `extra`.
+import { Type } from 'class-transformer'
+import {
+  ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, Matches, Min, ValidateNested, ValidateIf,
+} from 'class-validator'
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+const MSG_DATE = 'doit être une date AAAA-MM-JJ'
+
+export class ParametresDto {
+  @IsOptional() @IsString() @IsNotEmpty() nomBoulangerie?: string
+  @IsOptional() @IsString() adresse?: string
+  @IsOptional() @IsString() telephone?: string
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsString() pinHash?: string | null
+}
+
+export class ProduitDto {
+  @IsOptional() @IsString() id?: string
+  @IsString() @IsNotEmpty({ message: 'Le nom est obligatoire' }) nom: string
+  @Type(() => Number) @IsInt() @Min(0) prix: number
+  @IsOptional() @IsBoolean() actif?: boolean
+  @IsOptional() @IsString() categorie?: string
+  @IsOptional() @IsString() image?: string
+  @IsOptional() @IsIn(['boulangerie', 'patisserie']) activite?: string
+}
+
+export class SaisieDto {
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(0) fabrique?: number | null
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(0) vendu?: number | null
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(0) prixVente?: number | null
+}
+
+export class DepenseDto {
+  @IsOptional() @IsString() id?: string
+  @Matches(DATE, { message: `date ${MSG_DATE}` }) date: string
+  @IsString() @IsNotEmpty({ message: "L'article est obligatoire" }) article: string
+  @IsOptional() @IsString() quantite?: string
+  @IsInt() @Min(0) montant: number
+}
+
+export class AbonnementDto {
+  @IsOptional() @IsString() id?: string
+  @IsString() @IsNotEmpty() nom: string
+  @IsInt() @Min(0) montant: number
+  @IsInt() @Min(1) duree: number
+  @IsIn(['jours', 'semaines', 'mois']) unite: string
+  @Matches(DATE, { message: `debut ${MSG_DATE}` }) debut: string
+  @Matches(DATE, { message: `fin ${MSG_DATE}` }) fin: string
+  @IsOptional() @IsInt() @Min(0) renouvellements?: number
+  @IsOptional() @IsBoolean() archive?: boolean
+}
+
+export class LigneDto {
+  @IsString() produitId: string
+  @IsString() nom: string
+  @IsInt() @Min(0) quantite: number
+  @IsInt() @Min(0) prix: number
+}
+
+export class EvenementDto {
+  @IsString() le: string
+  @IsString() action: string
+}
+
+export class LivraisonDto {
+  @IsOptional() @IsString() id?: string
+  @IsString() @IsNotEmpty() numero: string
+  @Matches(DATE, { message: `date ${MSG_DATE}` }) date: string
+  @IsOptional() @IsString() heure?: string
+  @IsString() @IsNotEmpty({ message: 'Le client est obligatoire' }) client: string
+  @IsOptional() @IsString() telephone?: string
+  @IsOptional() @IsString() lieu?: string
+  @IsOptional() @IsString() livreur?: string
+  @IsOptional() @IsString() note?: string
+  @IsArray() @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => LigneDto) lignes: LigneDto[]
+  @IsOptional() @IsIn(['a-livrer', 'livree', 'annulee']) statut?: string
+  @IsOptional() @IsBoolean() paye?: boolean
+  @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => EvenementDto) historique?: EvenementDto[]
+}
+
+export class StatutLivraisonDto {
+  @IsIn(['a-livrer', 'livree', 'annulee']) statut: 'a-livrer' | 'livree' | 'annulee'
+  @IsOptional() @IsString() motif?: string
+}
+
+export class EncaisserReleveDto {
+  @Matches(/^\d{4}-\d{2}(-\d{2})?$/, { message: 'mois doit être AAAA-MM' }) mois: string
+  @IsString() @IsNotEmpty() cle: string
+}
+
+export class VenteDto {
+  @IsOptional() @IsString() id?: string
+  @IsString() @IsNotEmpty() numero: string
+  @Matches(DATE, { message: `date ${MSG_DATE}` }) date: string
+  @IsOptional() @IsString() le?: string
+  @IsArray() @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => LigneDto) lignes: LigneDto[]
+  @IsInt() @Min(0) total: number
+  @IsIn(['especes', 'wave', 'orange-money']) mode: string
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(0) recu?: number | null
+  @IsOptional() @IsBoolean() annule?: boolean
+}
+
+export class ComptageDto {
+  @IsOptional() @IsString() id?: string
+  @Matches(DATE, { message: `date ${MSG_DATE}` }) date: string
+  @IsOptional() @IsString() le?: string
+  @IsInt() @Min(0) montant: number
+  @IsOptional() @IsString() note?: string
+  @IsOptional() @IsIn(['boulangerie', 'patisserie']) activite?: string
+}
+
+export class ImportDto {
+  @IsOptional() @IsObject() parametres?: Record<string, unknown>
+  @IsOptional() @IsArray() produits?: Record<string, unknown>[]
+  @IsOptional() @IsObject() saisies?: Record<string, Record<string, Record<string, unknown>>>
+  @IsOptional() @IsArray() abonnements?: Record<string, unknown>[]
+  @IsOptional() @IsArray() depenses?: Record<string, unknown>[]
+  @IsOptional() @IsArray() livraisons?: Record<string, unknown>[]
+  @IsOptional() @IsArray() ventes?: Record<string, unknown>[]
+  @IsOptional() @IsArray() comptages?: Record<string, unknown>[]
+  @IsOptional() @IsArray() farine?: Record<string, unknown>[]
+  @IsOptional() @IsArray() invendus?: Record<string, unknown>[]
+  @IsOptional() @IsArray() clotures?: Record<string, unknown>[]
+  @IsOptional() @IsArray() repas?: Record<string, unknown>[]
+}
+
+export class PeriodeDto {
+  @IsOptional() @Matches(DATE, { message: `debut ${MSG_DATE}` }) debut?: string
+  @IsOptional() @Matches(DATE, { message: `fin ${MSG_DATE}` }) fin?: string
+  // Boulangerie ou Pâtisserie (absent = les deux)
+  @IsOptional() @IsIn(['boulangerie', 'patisserie'], { message: 'activite : boulangerie ou patisserie' }) activite?: string
+}
+
+export class FarineDto {
+  @IsOptional() @IsString() id?: string
+  @Matches(DATE, { message: `date ${MSG_DATE}` }) date: string
+  @IsOptional() @ValidateIf((_, v) => v !== null) @Type(() => Number) @IsNumber({ maxDecimalPlaces: 2 }, { message: 'kg doit être un nombre' }) @Min(0, { message: 'kg ne peut pas être négatif' }) kg?: number | null
+  @IsOptional() @ValidateIf((_, v) => v !== null) @Type(() => Number) @IsNumber({ maxDecimalPlaces: 2 }, { message: 'restant doit être un nombre' }) @Min(0, { message: 'restant ne peut pas être négatif' }) restant?: number | null
+}
+
+export class InvenduDto {
+  @IsOptional() @IsString() id?: string
+  @Matches(DATE, { message: `date ${MSG_DATE}` }) date: string
+  @IsString() @IsNotEmpty() produitId: string
+  @IsOptional() @IsInt() @Min(0) jete?: number
+  @IsOptional() @IsInt() @Min(0) donne?: number
+  @IsOptional() @IsInt() @Min(0) revendu?: number
+  @IsOptional() @IsInt() @Min(0) transforme?: number
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(0) prixRevente?: number | null
+}
+
+export class ClotureDto {
+  @IsOptional() @IsString() id?: string
+  @Matches(DATE, { message: `date ${MSG_DATE}` }) date: string
+  @IsOptional() @IsString() le?: string
+  @IsOptional() @IsObject() recap?: Record<string, unknown>
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsString() note?: string | null
+}
+
+export class RepasDto {
+  @IsOptional() @IsString() id?: string
+  @Matches(DATE, { message: `date ${MSG_DATE}` }) date: string
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(0) petitDejeuner?: number | null
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(0) dejeuner?: number | null
+}
