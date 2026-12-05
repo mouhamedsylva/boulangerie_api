@@ -1,8 +1,8 @@
 // Endpoints REST des collections (préfixe global /api)
 import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query } from '@nestjs/common'
-import { AbonnementDto, ClotureDto, ComptageDto, DepenseDto, FarineDto, InvenduDto, RepasDto, EncaisserReleveDto, LivraisonDto, PeriodeDto, ProduitDto, StatutLivraisonDto, VenteDto } from '../commun/dto'
+import { AbonnementDto, ClotureDto, ComptageDto, DepenseDto, FarineDto, InvenduDto, RepasDto, WaveDto, VersementDto, EncaisserReleveDto, LivraisonDto, PeriodeDto, ProduitDto, StatutLivraisonDto, VenteDto } from '../commun/dto'
 import { verifierDate } from '../commun/mappeurs'
-import { AbonnementsService, CloturesService, ComptagesService, DepensesService, FarineService, InvendusService, LivraisonsService, ProduitsService, RepasService, VentesService } from './services'
+import { AbonnementsService, CloturesService, ComptagesService, DepensesService, FarineService, InvendusService, LivraisonsService, ProduitsService, RepasService, VentesService, VersementsService, WaveService } from './services'
 
 @Controller('produits')
 export class ProduitsController {
@@ -133,4 +133,28 @@ export class RepasController {
   @Delete(':id') supprimer(@Param('id') id: string) { return this.s.supprimer(id) }
 }
 
-export const CONTROLEURS_COLLECTIONS = [ProduitsController, DepensesController, AbonnementsController, LivraisonsController, VentesController, ComptagesController, FarineController, InvendusController, CloturesController, RepasController]
+// Paiements reçus par Wave (id = date AAAA-MM-JJ), communs aux deux activités
+@Controller('wave')
+export class WaveController {
+  constructor(private readonly s: WaveService) {}
+  @Get() lister(@Query() p: PeriodeDto) { return this.s.lister({ debut: p.debut, fin: p.fin }) }
+  @Get('total') total(@Query() p: PeriodeDto) { return this.s.total(p.debut, p.fin) }
+  @Get(':id') lire(@Param('id') id: string) { return this.s.lire(id) }
+  @Post() creer(@Body() b: WaveDto) { return this.s.creer({ ...b, id: b.id ?? b.date }) }
+  @Put(':id') enregistrer(@Param('id') id: string, @Body() b: WaveDto) { return this.s.enregistrer({ ...b, id }) }
+  @Delete(':id') supprimer(@Param('id') id: string) { return this.s.supprimer(id) }
+}
+
+// Sommes versées par le propriétaire dans la caisse (id = date AAAA-MM-JJ)
+@Controller('versements')
+export class VersementsController {
+  constructor(private readonly s: VersementsService) {}
+  @Get() lister(@Query() p: PeriodeDto) { return this.s.lister({ debut: p.debut, fin: p.fin }) }
+  @Get('total') total(@Query() p: PeriodeDto) { return this.s.total(p.debut, p.fin) }
+  @Get(':id') lire(@Param('id') id: string) { return this.s.lire(id) }
+  @Post() creer(@Body() b: VersementDto) { return this.s.creer({ ...b, id: b.id ?? b.date }) }
+  @Put(':id') enregistrer(@Param('id') id: string, @Body() b: VersementDto) { return this.s.enregistrer({ ...b, id }) }
+  @Delete(':id') supprimer(@Param('id') id: string) { return this.s.supprimer(id) }
+}
+
+export const CONTROLEURS_COLLECTIONS = [ProduitsController, DepensesController, AbonnementsController, LivraisonsController, VentesController, ComptagesController, FarineController, InvendusController, CloturesController, RepasController, WaveController, VersementsController]

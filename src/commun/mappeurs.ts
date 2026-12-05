@@ -1,7 +1,7 @@
 // Conversion entre le format du front (objets du localStorage) et les entités MySQL.
 // Règle : tout champ inconnu du front est rangé dans `extra` et restitué tel quel.
 import { BadRequestException } from '@nestjs/common'
-import { Abonnement, Cloture, Comptage, Depense, Farine, Invendu, Livraison, LivraisonLigne, Parametres, Produit, Repas, Saisie, Vente, VenteLigne } from '../entites'
+import { Abonnement, Cloture, Comptage, Depense, Farine, Invendu, Livraison, LivraisonLigne, Parametres, Produit, Repas, Saisie, Vente, VenteLigne, Versement, Wave } from '../entites'
 
 export type Objet = Record<string, any>
 
@@ -348,4 +348,28 @@ export function repasVersEntite(f: Objet, rang = 0): Repas {
 }
 export function repasVersFront(e: Repas): Objet {
   return nettoyer({ id: e.id, date: e.date, petitDejeuner: e.petitDejeuner, dejeuner: e.dejeuner }, e.extra)
+}
+
+// ---------- Wave (id = date) : total FCFA reçu dans la journée ----------
+const CLES_WAVE = ['id', 'date', 'montant'] as const
+export function waveVersEntite(f: Objet, rang = 0): Wave {
+  const date = verifierDate(f.date ?? f.id)
+  const montant = sommeOuNull(f.montant, 'Wave')
+  if (montant === null) throw new BadRequestException('Indiquez le montant reçu par Wave')
+  return Object.assign(new Wave(), { id: String(f.id ?? date), rang, date, montant, extra: extraDe(f, CLES_WAVE) })
+}
+export function waveVersFront(e: Wave): Objet {
+  return nettoyer({ id: e.id, date: e.date, montant: e.montant }, e.extra)
+}
+
+// ---------- Versements du propriétaire (id = date) : FCFA mis dans la caisse ----------
+const CLES_VERSEMENT = ['id', 'date', 'montant'] as const
+export function versementVersEntite(f: Objet, rang = 0): Versement {
+  const date = verifierDate(f.date ?? f.id)
+  const montant = sommeOuNull(f.montant, 'versement')
+  if (montant === null) throw new BadRequestException('Indiquez la somme versée par le propriétaire')
+  return Object.assign(new Versement(), { id: String(f.id ?? date), rang, date, montant, extra: extraDe(f, CLES_VERSEMENT) })
+}
+export function versementVersFront(e: Versement): Objet {
+  return nettoyer({ id: e.id, date: e.date, montant: e.montant }, e.extra)
 }

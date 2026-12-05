@@ -3,10 +3,10 @@ import { Injectable, NotFoundException } from '@nestjs/common'
 import { DataSource } from 'typeorm'
 import { CollectionService } from '../commun/collection.service'
 import {
-  abonnementVersEntite, abonnementVersFront, clotureVersEntite, clotureVersFront, comptageVersEntite, comptageVersFront, depenseVersEntite, depenseVersFront, farineVersEntite, farineVersFront, invenduVersEntite, invenduVersFront, repasVersEntite, repasVersFront,
+  abonnementVersEntite, abonnementVersFront, clotureVersEntite, clotureVersFront, comptageVersEntite, comptageVersFront, depenseVersEntite, depenseVersFront, farineVersEntite, farineVersFront, invenduVersEntite, invenduVersFront, repasVersEntite, repasVersFront, waveVersEntite, waveVersFront, versementVersEntite, versementVersFront,
   livraisonVersEntite, livraisonVersFront, Objet, produitVersEntite, produitVersFront, venteVersEntite, venteVersFront,
 } from '../commun/mappeurs'
-import { Abonnement, Cloture, Comptage, Depense, Farine, Invendu, Livraison, LivraisonLigne, Produit, Repas, Vente, VenteLigne } from '../entites'
+import { Abonnement, Cloture, Comptage, Depense, Farine, Invendu, Livraison, LivraisonLigne, Produit, Repas, Vente, VenteLigne, Versement, Wave } from '../entites'
 
 @Injectable()
 export class ProduitsService extends CollectionService<Produit> {
@@ -21,9 +21,22 @@ export class DepensesService extends CollectionService<Depense> {
     super(ds, { entite: Depense, alias: 'depense', libelle: 'Dépense', versEntite: depenseVersEntite, versFront: depenseVersFront, avecDate: true })
   }
 
+  // total = sommes PAYÉES (statut dans extra : 'a-acheter' = 0, 'partiel' = paye, sinon achetée = montant) ; prevu = sommes prévues
   async total(debut?: string, fin?: string) {
     const liste = await this.entites({ debut, fin })
-    return { debut: debut ?? null, fin: fin ?? null, nombre: liste.length, total: liste.reduce((t, d) => t + d.montant, 0) }
+    const paye = (d: Depense) => {
+      const statut = d.extra?.statut
+      if (statut === 'a-acheter') return 0
+      if (statut === 'partiel') return Math.min(d.montant, Math.max(0, Number(d.extra?.paye) || 0))
+      return d.montant
+    }
+    return {
+      debut: debut ?? null,
+      fin: fin ?? null,
+      nombre: liste.length,
+      total: liste.reduce((t, d) => t + paye(d), 0),
+      prevu: liste.reduce((t, d) => t + d.montant, 0),
+    }
   }
 }
 
@@ -209,4 +222,30 @@ export class RepasService extends CollectionService<Repas> {
   }
 }
 
-export const SERVICES_COLLECTIONS = [ProduitsService, DepensesService, AbonnementsService, LivraisonsService, VentesService, ComptagesService, FarineService, InvendusService, CloturesService, RepasService]
+@Injectable()
+export class WaveService extends CollectionService<Wave> {
+  constructor(ds: DataSource) {
+    super(ds, { entite: Wave, alias: 'wave', libelle: 'Paiements Wave', versEntite: waveVersEntite, versFront: waveVersFront, avecDate: true })
+  }
+
+  // Total reçu par Wave sur la période
+  async total(debut?: string, fin?: string) {
+    const liste = await this.lister({ debut, fin })
+    return { debut: debut ?? null, fin: fin ?? null, total: liste.reduce((t, x) => t + (x.montant || 0), 0), jours: liste.length, parJour: liste }
+  }
+}
+
+@Injectable()
+export class VersementsService extends CollectionService<Versement> {
+  constructor(ds: DataSource) {
+    super(ds, { entite: Versement, alias: 'versement', libelle: 'Versement du propriétaire', versEntite: versementVersEntite, versFront: versementVersFront, avecDate: true })
+  }
+
+  // Total versé dans la caisse sur la période
+  async total(debut?: string, fin?: string) {
+    const liste = await this.lister({ debut, fin })
+    return { debut: debut ?? null, fin: fin ?? null, total: liste.reduce((t, x) => t + (x.montant || 0), 0), jours: liste.length, parJour: liste }
+  }
+}
+
+export const SERVICES_COLLECTIONS = [ProduitsService, DepensesService, AbonnementsService, LivraisonsService, VentesService, ComptagesService, FarineService, InvendusService, CloturesService, RepasService, WaveService, VersementsService]

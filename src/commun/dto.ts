@@ -37,6 +37,9 @@ export class DepenseDto {
   @IsString() @IsNotEmpty({ message: "L'article est obligatoire" }) article: string
   @IsOptional() @IsString() quantite?: string
   @IsInt() @Min(0) montant: number
+  // À acheter, acheté(e) partiellement (paye = somme déjà payée) ou acheté(e) ; stockés dans extra
+  @IsOptional() @IsIn(['a-acheter', 'partiel', 'achete'], { message: 'statut : a-acheter, partiel ou achete' }) statut?: string
+  @IsOptional() @IsInt() @Min(0) paye?: number
 }
 
 export class AbonnementDto {
@@ -76,6 +79,8 @@ export class LivraisonDto {
   @IsArray() @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => LigneDto) lignes: LigneDto[]
   @IsOptional() @IsIn(['a-livrer', 'livree', 'annulee']) statut?: string
   @IsOptional() @IsBoolean() paye?: boolean
+  // Pains pris dans le stock de la boutique (true) ou produits à part (false) ; stocké dans extra
+  @IsOptional() @IsBoolean() depuisBoutique?: boolean
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => EvenementDto) historique?: EvenementDto[]
 }
 
@@ -108,6 +113,9 @@ export class ComptageDto {
   @IsInt() @Min(0) montant: number
   @IsOptional() @IsString() note?: string
   @IsOptional() @IsIn(['boulangerie', 'patisserie']) activite?: string
+  // Fermeture de la caisse : somme laissée dans la caisse (le reste est emporté) et par qui
+  @IsOptional() @IsInt() @Min(0) laisse?: number
+  @IsOptional() @IsString() emportePar?: string
 }
 
 export class ImportDto {
@@ -123,6 +131,8 @@ export class ImportDto {
   @IsOptional() @IsArray() invendus?: Record<string, unknown>[]
   @IsOptional() @IsArray() clotures?: Record<string, unknown>[]
   @IsOptional() @IsArray() repas?: Record<string, unknown>[]
+  @IsOptional() @IsArray() wave?: Record<string, unknown>[]
+  @IsOptional() @IsArray() versements?: Record<string, unknown>[]
 }
 
 export class PeriodeDto {
@@ -156,6 +166,18 @@ export class ClotureDto {
   @IsOptional() @IsString() le?: string
   @IsOptional() @IsObject() recap?: Record<string, unknown>
   @IsOptional() @ValidateIf((_, v) => v !== null) @IsString() note?: string | null
+}
+
+export class VersementDto {
+  @IsOptional() @IsString() id?: string
+  @Matches(DATE, { message: `date ${MSG_DATE}` }) date: string
+  @IsInt({ message: 'montant doit être un nombre entier' }) @Min(0, { message: 'montant ne peut pas être négatif' }) montant: number
+}
+
+export class WaveDto {
+  @IsOptional() @IsString() id?: string
+  @Matches(DATE, { message: `date ${MSG_DATE}` }) date: string
+  @IsInt({ message: 'montant doit être un nombre entier' }) @Min(0, { message: 'montant ne peut pas être négatif' }) montant: number
 }
 
 export class RepasDto {

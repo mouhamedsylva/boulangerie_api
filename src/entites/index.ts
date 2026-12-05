@@ -423,4 +423,46 @@ export class Repas {
   extra: Record<string, unknown> | null
 }
 
-export const ENTITES = [Parametres, Produit, Saisie, Depense, Abonnement, Livraison, LivraisonLigne, Vente, VenteLigne, Comptage, Farine, Invendu, Cloture, Repas]
+// Paiements reçus par Wave (une ligne par jour : id = date), communs aux deux activités.
+// Encaissé = espèces comptées + Wave.
+@Entity('wave')
+export class Wave {
+  @PrimaryColumn({ type: 'varchar', length: 40 })
+  id: string
+
+  @Column({ type: 'int', default: 0 })
+  rang: number
+
+  @Index({ unique: true })
+  @Column({ type: 'date' })
+  date: string
+
+  @Column({ type: 'int' })
+  montant: number
+
+  @Column(json)
+  extra: Record<string, unknown> | null
+}
+
+// Sommes versées par le propriétaire dans la caisse (une ligne par jour : id = date).
+// Pas des ventes : elles s'ajoutent à l'argent attendu en caisse.
+@Entity('versements')
+export class Versement {
+  @PrimaryColumn({ type: 'varchar', length: 40 })
+  id: string
+
+  @Column({ type: 'int', default: 0 })
+  rang: number
+
+  @Index({ unique: true })
+  @Column({ type: 'date' })
+  date: string
+
+  @Column({ type: 'int' })
+  montant: number
+
+  @Column(json)
+  extra: Record<string, unknown> | null
+}
+
+export const ENTITES = [Parametres, Produit, Saisie, Depense, Abonnement, Livraison, LivraisonLigne, Vente, VenteLigne, Comptage, Farine, Invendu, Cloture, Repas, Wave, Versement]

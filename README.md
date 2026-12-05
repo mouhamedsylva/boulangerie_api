@@ -38,6 +38,8 @@ La configuration se trouve dans `.env` (voir `.env.example`) : `DB_HOST`, `DB_PO
 | `invendus` | Devenir des pains restants par jour et par produit : jetés, donnés, revendus (prix de revente), transformés |
 | `clotures` | Journées clôturées : heure, récapitulatif figé (JSON), note |
 | `repas` | Repas du personnel par jour : sommes du petit-déjeuner et du déjeuner (retirées de la vente totale) |
+| `wave` | Total reçu par Wave par jour (commun aux deux activités), ajouté aux espèces de la caisse |
+| `versements` | Total versé par le propriétaire dans la caisse par jour (pas une vente ; ajouté à l’argent attendu) |
 
 Les identifiants sont ceux créés par l'application. La colonne `extra` (JSON) conserve tout champ non prévu, pour qu'aucune donnée ne soit perdue.
 
@@ -56,7 +58,7 @@ Dates au format `AAAA-MM-JJ`. Les périodes s'indiquent avec `?debut=&fin=`.
 | POST | `/donnees/import` | Import d'une sauvegarde ou des données du navigateur. Fusion transactionnelle : rien n'est supprimé, pas de doublon, et tout est annulé en cas d'erreur |
 | GET | `/parametres` | Paramètres de l'établissement |
 | PUT | `/parametres` | Modification des paramètres |
-| GET | `/inventaire?debut=&fin=&activite=` | Inventaire calculé : stock = fabriqué − vendu, livraisons à part, avec les dépenses et le total en caisse. `activite` (`boulangerie` ou `patisserie`, facultatif) limite aux produits et à la caisse de l’activité ; `resultat` vaut alors `null`, car les dépenses sont communes |
+| GET | `/inventaire?debut=&fin=&activite=` | Inventaire calculé : stock = fabriqué − vendu − livraisons dont `depuisBoutique` vaut `true` (les autres sont produites à part), avec les dépenses et le total en caisse. `activite` (`boulangerie` ou `patisserie`, facultatif) limite aux produits et à la caisse de l’activité ; `resultat` vaut alors `null`, car les dépenses sont communes |
 
 **Produits, dépenses, abonnements**
 
@@ -130,6 +132,28 @@ Les pains revendus sont comptés dans les ventes du **lendemain** (`/inventaire`
 | POST | `/repas` | Créer |
 
 Ces sommes sont retirées de la vente totale : dans `/inventaire`, `total.montant` est net, `total.montantBrut` est la somme des produits et `total.repas` le montant retiré.
+
+**Paiements Wave** (id = date ; total FCFA du jour, commun aux deux activités)
+
+| Méthode | Chemin | Rôle |
+|---|---|---|
+| GET | `/wave?debut=&fin=` | Total reçu par jour (`montant`) |
+| GET | `/wave/total?debut=&fin=` | Total de la période |
+| GET / PUT / DELETE | `/wave/:date` | Lire, enregistrer (`montant` ≥ 0), supprimer |
+| POST | `/wave` | Créer |
+
+Dans `/inventaire` (sans `activite`), `wave.total` est le total reçu par Wave et `encaisse` = espèces comptées + Wave.
+
+**Versements du propriétaire** (id = date ; total FCFA mis dans la caisse, pas une vente)
+
+| Méthode | Chemin | Rôle |
+|---|---|---|
+| GET | `/versements?debut=&fin=` | Total versé par jour (`montant`) |
+| GET | `/versements/total?debut=&fin=` | Total de la période |
+| GET / PUT / DELETE | `/versements/:date` | Lire, enregistrer (`montant` ≥ 0), supprimer |
+| POST | `/versements` | Créer |
+
+Dans `/inventaire` (sans `activite`), `versements.total` donne le total de la période.
 
 **Clôtures de journée** (id = date)
 
