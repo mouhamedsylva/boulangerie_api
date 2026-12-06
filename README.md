@@ -40,6 +40,7 @@ La configuration se trouve dans `.env` (voir `.env.example`) : `DB_HOST`, `DB_PO
 | `repas` | Repas du personnel par jour : sommes du petit-déjeuner et du déjeuner (retirées de la vente totale) |
 | `wave` | Total reçu par Wave par jour (commun aux deux activités), ajouté aux espèces de la caisse |
 | `versements` | Total versé par le propriétaire dans la caisse par jour (pas une vente ; ajouté à l’argent attendu) |
+| `decharges` | Décharges : somme remise au propriétaire pour une période (`debut`, `fin`, `date` de remise, `total` de la période, `montant` remis, `reste` en caisse pour note, `signature` en image dataURL, `numero` DEC-AAAAMM-NNN ; `proprietaire`, `remisPar`, `note` dans `extra`) |
 
 Les identifiants sont ceux créés par l'application. La colonne `extra` (JSON) conserve tout champ non prévu, pour qu'aucune donnée ne soit perdue.
 
@@ -152,6 +153,9 @@ Dans `/inventaire` (sans `activite`), `wave.total` est le total reçu par Wave e
 | GET | `/versements/total?debut=&fin=` | Total de la période |
 | GET / PUT / DELETE | `/versements/:date` | Lire, enregistrer (`montant` ≥ 0), supprimer |
 | POST | `/versements` | Créer |
+| GET | `/decharges?debut=&fin=` | Décharges (filtrées sur la date de remise) |
+| GET / PUT / DELETE | `/decharges/:id` | Lire, enregistrer (`debut` ≤ `fin`, `total` et `montant` ≥ 0, signature image), supprimer |
+| POST | `/decharges` | Créer |
 
 Dans `/inventaire` (sans `activite`), `versements.total` donne le total de la période.
 

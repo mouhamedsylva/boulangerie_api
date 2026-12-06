@@ -133,6 +133,7 @@ export class ImportDto {
   @IsOptional() @IsArray() repas?: Record<string, unknown>[]
   @IsOptional() @IsArray() wave?: Record<string, unknown>[]
   @IsOptional() @IsArray() versements?: Record<string, unknown>[]
+  @IsOptional() @IsArray() decharges?: Record<string, unknown>[]
 }
 
 export class PeriodeDto {
@@ -172,6 +173,21 @@ export class VersementDto {
   @IsOptional() @IsString() id?: string
   @Matches(DATE, { message: `date ${MSG_DATE}` }) date: string
   @IsInt({ message: 'montant doit être un nombre entier' }) @Min(0, { message: 'montant ne peut pas être négatif' }) montant: number
+}
+
+export class DechargeDto {
+  @IsOptional() @IsString() id?: string
+  @IsOptional() @IsString() numero?: string
+  @Matches(DATE, { message: `debut ${MSG_DATE}` }) debut: string
+  @Matches(DATE, { message: `fin ${MSG_DATE}` }) fin: string
+  @Matches(DATE, { message: `date ${MSG_DATE}` }) date: string
+  @IsInt({ message: 'total doit être un nombre entier' }) @Min(0, { message: 'total ne peut pas être négatif' }) total: number
+  @IsInt({ message: 'montant doit être un nombre entier' }) @Min(0, { message: 'montant ne peut pas être négatif' }) montant: number
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(0) reste?: number | null
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsString() signature?: string | null
+  @IsOptional() @IsString() proprietaire?: string
+  @IsOptional() @IsString() remisPar?: string
+  @IsOptional() @IsString() note?: string
 }
 
 export class WaveDto {

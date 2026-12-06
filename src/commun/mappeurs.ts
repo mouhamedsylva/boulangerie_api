@@ -1,7 +1,7 @@
 // Conversion entre le format du front (objets du localStorage) et les entités MySQL.
 // Règle : tout champ inconnu du front est rangé dans `extra` et restitué tel quel.
 import { BadRequestException } from '@nestjs/common'
-import { Abonnement, Cloture, Comptage, Depense, Farine, Invendu, Livraison, LivraisonLigne, Parametres, Produit, Repas, Saisie, Vente, VenteLigne, Versement, Wave } from '../entites'
+import { Abonnement, Cloture, Comptage, Decharge, Depense, Farine, Invendu, Livraison, LivraisonLigne, Parametres, Produit, Repas, Saisie, Vente, VenteLigne, Versement, Wave } from '../entites'
 
 export type Objet = Record<string, any>
 
@@ -372,4 +372,33 @@ export function versementVersEntite(f: Objet, rang = 0): Versement {
 }
 export function versementVersFront(e: Versement): Objet {
   return nettoyer({ id: e.id, date: e.date, montant: e.montant }, e.extra)
+}
+
+// ---------- Décharges : sommes remises au propriétaire ----------
+const CLES_DECHARGE = ['id', 'numero', 'debut', 'fin', 'date', 'total', 'montant', 'reste', 'signature'] as const
+export function dechargeVersEntite(f: Objet, rang = 0): Decharge {
+  const debut = verifierDate(f.debut, 'debut')
+  const fin = verifierDate(f.fin, 'fin')
+  if (fin < debut) throw new BadRequestException('La fin de la période est avant son début')
+  const total = sommeOuNull(f.total, 'somme totale')
+  const montant = sommeOuNull(f.montant, 'somme remise')
+  if (total === null || montant === null) throw new BadRequestException('Indiquez la somme totale et la somme remise')
+  const signature = texte(f.signature)
+  if (signature && !/^data:image\/(png|jpeg|webp);base64,/.test(signature)) throw new BadRequestException('Signature : image invalide')
+  return Object.assign(new Decharge(), {
+    id: String(f.id),
+    rang,
+    numero: texte(f.numero) || String(f.id),
+    debut,
+    fin,
+    date: verifierDate(f.date),
+    total,
+    montant,
+    reste: sommeOuNull(f.reste, 'reste en caisse'),
+    signature: signature || null,
+    extra: extraDe(f, CLES_DECHARGE),
+  })
+}
+export function dechargeVersFront(e: Decharge): Objet {
+  return nettoyer({ id: e.id, numero: e.numero, debut: e.debut, fin: e.fin, date: e.date, total: e.total, montant: e.montant, reste: e.reste, signature: e.signature }, e.extra)
 }

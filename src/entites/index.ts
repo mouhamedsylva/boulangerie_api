@@ -465,4 +465,45 @@ export class Versement {
   extra: Record<string, unknown> | null
 }
 
-export const ENTITES = [Parametres, Produit, Saisie, Depense, Abonnement, Livraison, LivraisonLigne, Vente, VenteLigne, Comptage, Farine, Invendu, Cloture, Repas, Wave, Versement]
+// Décharge : somme remise au propriétaire pour une période (date de remise + signature).
+// total = somme totale de la période ; montant = somme remise ; reste = reste en caisse (note)
+@Entity('decharges')
+export class Decharge {
+  @PrimaryColumn({ type: 'varchar', length: 40 })
+  id: string
+
+  @Column({ type: 'int', default: 0 })
+  rang: number
+
+  @Column({ type: 'varchar', length: 30 })
+  numero: string
+
+  @Column({ type: 'date' })
+  debut: string
+
+  @Column({ type: 'date' })
+  fin: string
+
+  // Date de remise de la somme
+  @Index('IDX_decharges_date')
+  @Column({ type: 'date' })
+  date: string
+
+  @Column({ type: 'int' })
+  total: number
+
+  @Column({ type: 'int' })
+  montant: number
+
+  @Column({ type: 'int', nullable: true })
+  reste: number | null
+
+  // Signature du propriétaire (image PNG/JPEG en dataURL)
+  @Column({ type: 'longtext', nullable: true })
+  signature: string | null
+
+  @Column(json)
+  extra: Record<string, unknown> | null
+}
+
+export const ENTITES = [Parametres, Produit, Saisie, Depense, Abonnement, Livraison, LivraisonLigne, Vente, VenteLigne, Comptage, Farine, Invendu, Cloture, Repas, Wave, Versement, Decharge]
