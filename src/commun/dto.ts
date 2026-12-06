@@ -59,6 +59,10 @@ export class LigneDto {
   @IsString() nom: string
   @IsInt() @Min(0) quantite: number
   @IsInt() @Min(0) prix: number
+  // Livraison : pains réellement pris dans le stock d'un autre produit (ex. 5 Pains Longs faits
+  // avec 15 Petits Pains) ; stockés dans extra
+  @IsOptional() @IsString() stockProduitId?: string
+  @IsOptional() @IsInt() @Min(0) stockQuantite?: number
 }
 
 export class EvenementDto {
