@@ -465,6 +465,30 @@ export class Versement {
   extra: Record<string, unknown> | null
 }
 
+// Sacs de pains invendus (50 kg) vendus : une ligne par jour (id = date).
+// Suivi à part : n'entre ni dans les ventes ni dans la caisse.
+@Entity('sacs_invendus')
+export class SacInvendus {
+  @PrimaryColumn({ type: 'varchar', length: 40 })
+  id: string
+
+  @Column({ type: 'int', default: 0 })
+  rang: number
+
+  @Index({ unique: true })
+  @Column({ type: 'date' })
+  date: string
+
+  @Column({ type: 'int', default: 0 })
+  sacs: number
+
+  @Column({ type: 'int', default: 0 })
+  prix: number
+
+  @Column(json)
+  extra: Record<string, unknown> | null
+}
+
 // Décharge : somme remise au propriétaire pour une période (date de remise + signature).
 // total = somme totale de la période ; montant = somme remise ; reste = reste en caisse (note)
 @Entity('decharges')
@@ -506,4 +530,4 @@ export class Decharge {
   extra: Record<string, unknown> | null
 }
 
-export const ENTITES = [Parametres, Produit, Saisie, Depense, Abonnement, Livraison, LivraisonLigne, Vente, VenteLigne, Comptage, Farine, Invendu, Cloture, Repas, Wave, Versement, Decharge]
+export const ENTITES = [Parametres, Produit, Saisie, Depense, Abonnement, Livraison, LivraisonLigne, Vente, VenteLigne, Comptage, Farine, Invendu, Cloture, Repas, Wave, Versement, Decharge, SacInvendus]

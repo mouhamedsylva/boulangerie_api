@@ -52,6 +52,9 @@ export class AbonnementDto {
   @Matches(DATE, { message: `fin ${MSG_DATE}` }) fin: string
   @IsOptional() @IsInt() @Min(0) renouvellements?: number
   @IsOptional() @IsBoolean() archive?: boolean
+  // Paiements couvrant la période en cours et pains pris avec l'abonnement ; stockés dans extra
+  @IsOptional() @IsInt() @Min(1) periodes?: number
+  @IsOptional() @IsArray() prises?: Record<string, unknown>[]
 }
 
 export class LigneDto {
@@ -138,6 +141,7 @@ export class ImportDto {
   @IsOptional() @IsArray() wave?: Record<string, unknown>[]
   @IsOptional() @IsArray() versements?: Record<string, unknown>[]
   @IsOptional() @IsArray() decharges?: Record<string, unknown>[]
+  @IsOptional() @IsArray() sacs?: Record<string, unknown>[]
 }
 
 export class PeriodeDto {
@@ -198,6 +202,13 @@ export class WaveDto {
   @IsOptional() @IsString() id?: string
   @Matches(DATE, { message: `date ${MSG_DATE}` }) date: string
   @IsInt({ message: 'montant doit être un nombre entier' }) @Min(0, { message: 'montant ne peut pas être négatif' }) montant: number
+}
+
+export class SacDto {
+  @IsOptional() @IsString() id?: string
+  @Matches(DATE, { message: `date ${MSG_DATE}` }) date: string
+  @IsInt({ message: 'sacs doit être un nombre entier' }) @Min(0, { message: 'sacs ne peut pas être négatif' }) sacs: number
+  @IsInt({ message: 'prix doit être un nombre entier' }) @Min(0, { message: 'prix ne peut pas être négatif' }) prix: number
 }
 
 export class RepasDto {

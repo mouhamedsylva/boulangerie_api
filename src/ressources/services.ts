@@ -3,10 +3,10 @@ import { Injectable, NotFoundException } from '@nestjs/common'
 import { DataSource } from 'typeorm'
 import { CollectionService } from '../commun/collection.service'
 import {
-  dechargeVersEntite, dechargeVersFront, abonnementVersEntite, abonnementVersFront, clotureVersEntite, clotureVersFront, comptageVersEntite, comptageVersFront, depenseVersEntite, depenseVersFront, farineVersEntite, farineVersFront, invenduVersEntite, invenduVersFront, repasVersEntite, repasVersFront, waveVersEntite, waveVersFront, versementVersEntite, versementVersFront,
+  dechargeVersEntite, dechargeVersFront, abonnementVersEntite, abonnementVersFront, clotureVersEntite, clotureVersFront, comptageVersEntite, comptageVersFront, depenseVersEntite, depenseVersFront, farineVersEntite, farineVersFront, invenduVersEntite, invenduVersFront, repasVersEntite, repasVersFront, waveVersEntite, waveVersFront, versementVersEntite, versementVersFront, sacVersEntite, sacVersFront,
   livraisonVersEntite, livraisonVersFront, Objet, produitVersEntite, produitVersFront, venteVersEntite, venteVersFront,
 } from '../commun/mappeurs'
-import { Abonnement, Cloture, Comptage, Decharge, Depense, Farine, Invendu, Livraison, LivraisonLigne, Produit, Repas, Vente, VenteLigne, Versement, Wave } from '../entites'
+import { Abonnement, Cloture, Comptage, Decharge, Depense, Farine, Invendu, Livraison, LivraisonLigne, Produit, Repas, Vente, VenteLigne, Versement, Wave, SacInvendus } from '../entites'
 
 @Injectable()
 export class ProduitsService extends CollectionService<Produit> {
@@ -255,4 +255,11 @@ export class DechargesService extends CollectionService<Decharge> {
   }
 }
 
-export const SERVICES_COLLECTIONS = [ProduitsService, DepensesService, AbonnementsService, LivraisonsService, VentesService, ComptagesService, FarineService, InvendusService, CloturesService, RepasService, WaveService, VersementsService, DechargesService]
+@Injectable()
+export class SacsService extends CollectionService<SacInvendus> {
+  constructor(ds: DataSource) {
+    super(ds, { entite: SacInvendus, alias: 'sac', libelle: 'Sacs d’invendus', versEntite: sacVersEntite, versFront: sacVersFront, avecDate: true })
+  }
+}
+
+export const SERVICES_COLLECTIONS = [ProduitsService, DepensesService, AbonnementsService, LivraisonsService, VentesService, ComptagesService, FarineService, InvendusService, CloturesService, RepasService, WaveService, VersementsService, DechargesService, SacsService]

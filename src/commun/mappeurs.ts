@@ -1,7 +1,7 @@
 // Conversion entre le format du front (objets du localStorage) et les entités MySQL.
 // Règle : tout champ inconnu du front est rangé dans `extra` et restitué tel quel.
 import { BadRequestException } from '@nestjs/common'
-import { Abonnement, Cloture, Comptage, Decharge, Depense, Farine, Invendu, Livraison, LivraisonLigne, Parametres, Produit, Repas, Saisie, Vente, VenteLigne, Versement, Wave } from '../entites'
+import { Abonnement, Cloture, Comptage, Decharge, Depense, Farine, Invendu, Livraison, LivraisonLigne, Parametres, Produit, Repas, Saisie, Vente, VenteLigne, Versement, Wave, SacInvendus } from '../entites'
 
 export type Objet = Record<string, any>
 
@@ -372,6 +372,19 @@ export function versementVersEntite(f: Objet, rang = 0): Versement {
 }
 export function versementVersFront(e: Versement): Objet {
   return nettoyer({ id: e.id, date: e.date, montant: e.montant }, e.extra)
+}
+
+// ---------- Sacs de pains invendus vendus (id = date) : suivi à part ----------
+const CLES_SAC = ['id', 'date', 'sacs', 'prix'] as const
+export function sacVersEntite(f: Objet, rang = 0): SacInvendus {
+  const date = verifierDate(f.date ?? f.id)
+  const sacs = ent(f.sacs)
+  const prix = ent(f.prix)
+  if (sacs < 0 || prix < 0) throw new BadRequestException('Nombre de sacs et prix doivent être positifs')
+  return Object.assign(new SacInvendus(), { id: String(f.id ?? date), rang, date, sacs, prix, extra: extraDe(f, CLES_SAC) })
+}
+export function sacVersFront(e: SacInvendus): Objet {
+  return nettoyer({ id: e.id, date: e.date, sacs: e.sacs, prix: e.prix }, e.extra)
 }
 
 // ---------- Décharges : sommes remises au propriétaire ----------
