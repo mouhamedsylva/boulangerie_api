@@ -23,6 +23,7 @@ export class ParametresService {
     // Les champs non envoyés (undefined après validation) ne doivent pas effacer l'existant
     const envoyes = Object.fromEntries(Object.entries(corps).filter(([, v]) => v !== undefined))
     const e = parametresVersEntite({ ...actuel, ...envoyes })
+    e.pinHash = (await this.entite(m))?.pinHash ?? null // le code PIN se change seulement par /auth/pin
     await m.getRepository(Parametres).save(e)
     return parametresVersFront(e)
   }
@@ -30,6 +31,7 @@ export class ParametresService {
   // Remplacement complet (synchronisation du front, import)
   async remplacer(corps: Objet, m: EntityManager = this.ds.manager) {
     const e = parametresVersEntite(corps)
+    e.pinHash = (await this.entite(m))?.pinHash ?? null // le code PIN est conservé (import, restauration)
     await m.getRepository(Parametres).save(e)
     return parametresVersFront(e)
   }

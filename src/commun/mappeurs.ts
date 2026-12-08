@@ -38,20 +38,19 @@ const bool = (v: unknown, def = false) => (v === undefined || v === null ? def :
 
 // ---------- Paramètres ----------
 const CLES_PARAM = ['nomBoulangerie', 'adresse', 'telephone', 'pinHash'] as const
+// pinHash n'est jamais repris du front (voir auth/auth.ts) : le service conserve celui de la base
 export function parametresVersEntite(f: Objet): Parametres {
   return Object.assign(new Parametres(), {
     id: 1,
     nomBoulangerie: texte(f.nomBoulangerie) || 'Ma Boulangerie',
     adresse: texte(f.adresse),
     telephone: texte(f.telephone),
-    pinHash: texte(f.pinHash),
     extra: extraDe(f, CLES_PARAM),
   })
 }
 export function parametresVersFront(e: Parametres | null): Objet {
-  if (!e) return { nomBoulangerie: 'Ma Boulangerie', pinHash: null }
+  if (!e) return { nomBoulangerie: 'Ma Boulangerie' }
   const r = nettoyer({ nomBoulangerie: e.nomBoulangerie, adresse: e.adresse, telephone: e.telephone }, e.extra)
-  r.pinHash = e.pinHash ?? null // toujours présent, comme dans le front
   return r
 }
 

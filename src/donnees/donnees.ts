@@ -100,7 +100,9 @@ export class DonneesService {
   async etat() {
     const compteurs = await this.compteurs()
     const parametres = await this.parametres.entite()
-    const vide = !parametres && Object.values(compteurs).every((n) => n === 0)
+    // Une ligne de paramètres qui ne contient que le code PIN (créé à la première connexion) compte comme vide
+    const parametresVides = !parametres || (parametres.nomBoulangerie === 'Ma Boulangerie' && !parametres.adresse && !parametres.telephone && !parametres.extra)
+    const vide = parametresVides && Object.values(compteurs).every((n) => n === 0)
     const jours = await this.ds.getRepository(Saisie).createQueryBuilder('s').select('DISTINCT s.date', 'date').orderBy('date', 'DESC').limit(7).getRawMany<{ date: string }>()
     return { vide, compteurs, derniersJours: jours.map((j) => j.date) }
   }

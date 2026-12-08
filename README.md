@@ -20,13 +20,15 @@ Le navigateur garde aussi une copie complète des données. L'application contin
    Elle répond alors sur http://localhost:3000/api. `npm run build` suivi de `npm run start:prod` donne la version compilée.
 4. **Lancer l'application** (`../boulangerie`) avec `npm run dev`. Vite redirige `/api` vers le port 3000.
 
-La configuration se trouve dans `.env` (voir `.env.example`) : `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS`, `DB_NAME`, `PORT`, `FRONT_ORIGINE`.
+La configuration se trouve dans `.env` (voir `.env.example`) : `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS`, `DB_NAME`, `PORT`, `FRONT_ORIGINE`, et pour la connexion `AUTH_SECRET` (facultatif).
+
+**En ligne** (voir `../DEPLOIEMENT.md`) : `HOST=0.0.0.0`, `TRUST_PROXY=true`, `DB_SSL=1` (connexion chiffrée à TiDB Cloud ou à une autre base MySQL en ligne), `NODE_ENV=production` (ajoute l'en-tête HSTS) et `FRONT_ORIGINE` = adresse du site. Avec `FRONT_DIR`, l'API sert aussi le site construit, à la même adresse.
 
 ## Tables
 
 | Table | Contenu |
 |---|---|
-| `parametres` | Nom, adresse, téléphone, code PIN (empreinte) — une ligne |
+| `parametres` | Nom, adresse, téléphone, code PIN (haché scrypt, jamais renvoyé par l'API) — une ligne |
 | `produits` | Catalogue (prix, actif, catégorie, photo, `activite` : boulangerie ou patisserie) |
 | `saisies` | Une ligne par jour et par produit : fabriqué, vendu, prix de vente |
 | `depenses` | Achats et charges |
@@ -44,6 +46,30 @@ La configuration se trouve dans `.env` (voir `.env.example`) : `DB_HOST`, `DB_PO
 
 Les identifiants sont ceux créés par l'application. La colonne `extra` (JSON) conserve tout champ non prévu, pour qu'aucune donnée ne soit perdue.
 
+## Connexion (code PIN)
+
+Toutes les routes exigent d'être connecté, sauf `/sante`, `/auth/etat`, `/auth/connexion` et `/auth/creer`. Sans jeton valide, l'API répond **401**.
+
+- Le code PIN (4 à 6 chiffres) est vérifié **par le serveur**. Il est enregistré haché (scrypt + sel) dans `parametres.pinHash`. Il n'est **jamais renvoyé** par l'API, et ni `PUT /parametres` ni l'import ne le modifient. L'ancien format (SHA-256 calculé par le navigateur) est accepté une fois, puis converti.
+- Après un bon code, l'API remet un **jeton signé** valable 12 heures, à envoyer dans l'en-tête `Authorization: Bearer <jeton>`. Le front le garde le temps de l'onglet : le code est redemandé à chaque ouverture.
+- **Changer le PIN** invalide tous les jetons : les autres appareils doivent saisir le nouveau code.
+- **Essais limités** :
+  - par adresse IP : 5 échecs, puis blocage de 1 minute, doublé à chaque nouvel échec, jusqu'à 1 heure ;
+  - au total : 30 échecs par heure, toutes adresses confondues.
+  Au-delà, l'API répond **429**.
+- Derrière un proxy (nginx) sur la même machine, l'adresse réelle du client est lue grâce à `trust proxy`.
+- `.env` :
+  - `AUTH_SECRET` (facultatif) ajoute un secret à la signature des jetons ; le changer déconnecte tout le monde.
+  - `AUTH_DESACTIVEE=1` coupe le contrôle, **uniquement pour le développement, jamais en production**.
+
+| Méthode | Chemin | Rôle |
+|---|---|---|
+| GET | `/auth/etat` | `{ pinDefini }` : un code PIN existe-t-il ? (public) |
+| POST | `/auth/creer` | `{ pin }` → `{ jeton, expire }` : premier code PIN, seulement s'il n'en existe aucun (public) |
+| POST | `/auth/connexion` | `{ pin }` → `{ jeton, expire }` (public, essais limités) |
+| POST | `/auth/verifier` | `{ pin }` → `{ ok }` : pour rouvrir une journée clôturée (connecté) |
+| POST | `/auth/pin` | `{ ancien, nouveau }` → nouveau jeton (connecté) |
+
 ## Endpoints (préfixe `/api`)
 
 Dates au format `AAAA-MM-JJ`. Les périodes s'indiquent avec `?debut=&fin=`.
@@ -52,7 +78,7 @@ Dates au format `AAAA-MM-JJ`. Les périodes s'indiquent avec `?debut=&fin=`.
 
 | Méthode | Chemin | Rôle |
 |---|---|---|
-| GET | `/sante` | État de l'API et de MySQL |
+| GET | `/sante` | État de l'API et de MySQL (public, sans détail sur la base) |
 | GET | `/donnees` | Toutes les données, au format de l'application |
 | GET | `/donnees/etat` | Compteurs par table, derniers jours enregistrés, serveur vide ou non |
 | GET | `/donnees/export` | Téléchargement de la sauvegarde JSON |
