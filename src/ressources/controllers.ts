@@ -1,8 +1,8 @@
 // Endpoints REST des collections (préfixe global /api)
 import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query } from '@nestjs/common'
-import { DechargeDto, AbonnementDto, ClotureDto, ComptageDto, DepenseDto, FarineDto, InvenduDto, RepasDto, WaveDto, VersementDto, SacDto, MatiereDto, JournalDto, EncaisserReleveDto, LivraisonDto, PeriodeDto, ProduitDto, StatutLivraisonDto, VenteDto } from '../commun/dto'
+import { DechargeDto, AbonnementDto, ClotureDto, ComptageDto, DepenseDto, FarineDto, InvenduDto, RepasDto, WaveDto, VersementDto, SacDto, MatiereDto, JournalDto, MouvementDto, EncaisserReleveDto, LivraisonDto, PeriodeDto, ProduitDto, StatutLivraisonDto, VenteDto } from '../commun/dto'
 import { verifierDate } from '../commun/mappeurs'
-import { DechargesService, AbonnementsService, CloturesService, ComptagesService, DepensesService, FarineService, InvendusService, LivraisonsService, ProduitsService, RepasService, VentesService, VersementsService, WaveService, SacsService, MatieresService, JournalService } from './services'
+import { DechargesService, AbonnementsService, CloturesService, ComptagesService, DepensesService, FarineService, InvendusService, LivraisonsService, ProduitsService, RepasService, VentesService, VersementsService, WaveService, SacsService, MatieresService, JournalService, MouvementsService } from './services'
 
 @Controller('produits')
 export class ProduitsController {
@@ -200,4 +200,15 @@ export class JournalController {
   @Delete(':id') supprimer() { return this.s.supprimer() }
 }
 
-export const CONTROLEURS_COLLECTIONS = [ProduitsController, DepensesController, AbonnementsController, LivraisonsController, VentesController, ComptagesController, FarineController, InvendusController, CloturesController, RepasController, WaveController, VersementsController, DechargesController, SacsController, MatieresController, JournalController]
+// Stock des matières premières : achats, inventaires, pertes
+@Controller('mouvements')
+export class MouvementsController {
+  constructor(private readonly s: MouvementsService) {}
+  @Get() lister(@Query() p: PeriodeDto) { return this.s.lister({ debut: p.debut, fin: p.fin }) }
+  @Get(':id') lire(@Param('id') id: string) { return this.s.lire(id) }
+  @Post() creer(@Body() b: MouvementDto) { return this.s.creer(b) }
+  @Put(':id') enregistrer(@Param('id') id: string, @Body() b: MouvementDto) { return this.s.enregistrer({ ...b, id }) }
+  @Delete(':id') supprimer(@Param('id') id: string) { return this.s.supprimer(id) }
+}
+
+export const CONTROLEURS_COLLECTIONS = [ProduitsController, DepensesController, AbonnementsController, LivraisonsController, VentesController, ComptagesController, FarineController, InvendusController, CloturesController, RepasController, WaveController, VersementsController, DechargesController, SacsController, MatieresController, JournalController, MouvementsController]

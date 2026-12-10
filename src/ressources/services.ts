@@ -3,10 +3,10 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import { DataSource, EntityManager } from 'typeorm'
 import { CollectionService } from '../commun/collection.service'
 import {
-  dechargeVersEntite, dechargeVersFront, abonnementVersEntite, abonnementVersFront, clotureVersEntite, clotureVersFront, comptageVersEntite, comptageVersFront, depenseVersEntite, depenseVersFront, farineVersEntite, farineVersFront, invenduVersEntite, invenduVersFront, repasVersEntite, repasVersFront, waveVersEntite, waveVersFront, versementVersEntite, versementVersFront, sacVersEntite, sacVersFront, matiereVersEntite, matiereVersFront, journalVersEntite, journalVersFront,
+  dechargeVersEntite, dechargeVersFront, abonnementVersEntite, abonnementVersFront, clotureVersEntite, clotureVersFront, comptageVersEntite, comptageVersFront, depenseVersEntite, depenseVersFront, farineVersEntite, farineVersFront, invenduVersEntite, invenduVersFront, repasVersEntite, repasVersFront, waveVersEntite, waveVersFront, versementVersEntite, versementVersFront, sacVersEntite, sacVersFront, matiereVersEntite, matiereVersFront, journalVersEntite, journalVersFront, mouvementVersEntite, mouvementVersFront,
   livraisonVersEntite, livraisonVersFront, Objet, produitVersEntite, produitVersFront, venteVersEntite, venteVersFront,
 } from '../commun/mappeurs'
-import { Abonnement, Cloture, Comptage, Decharge, Depense, Farine, Invendu, Livraison, LivraisonLigne, Produit, Repas, Vente, VenteLigne, Versement, Wave, SacInvendus, Matiere, EntreeJournal } from '../entites'
+import { Abonnement, Cloture, Comptage, Decharge, Depense, Farine, Invendu, Livraison, LivraisonLigne, Produit, Repas, Vente, VenteLigne, Versement, Wave, SacInvendus, Matiere, EntreeJournal, MouvementStock } from '../entites'
 
 @Injectable()
 export class ProduitsService extends CollectionService<Produit> {
@@ -288,4 +288,11 @@ export class JournalService extends CollectionService<EntreeJournal> {
   }
 }
 
-export const SERVICES_COLLECTIONS = [ProduitsService, DepensesService, AbonnementsService, LivraisonsService, VentesService, ComptagesService, FarineService, InvendusService, CloturesService, RepasService, WaveService, VersementsService, DechargesService, SacsService, MatieresService, JournalService]
+@Injectable()
+export class MouvementsService extends CollectionService<MouvementStock> {
+  constructor(ds: DataSource) {
+    super(ds, { entite: MouvementStock, alias: 'mouvement', libelle: 'Mouvement de stock', versEntite: mouvementVersEntite, versFront: mouvementVersFront, avecDate: true })
+  }
+}
+
+export const SERVICES_COLLECTIONS = [ProduitsService, DepensesService, AbonnementsService, LivraisonsService, VentesService, ComptagesService, FarineService, InvendusService, CloturesService, RepasService, WaveService, VersementsService, DechargesService, SacsService, MatieresService, JournalService, MouvementsService]

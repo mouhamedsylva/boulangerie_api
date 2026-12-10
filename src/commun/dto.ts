@@ -144,6 +144,7 @@ export class ImportDto {
   @IsOptional() @IsArray() sacs?: Record<string, unknown>[]
   @IsOptional() @IsArray() matieres?: Record<string, unknown>[]
   @IsOptional() @IsArray() journal?: Record<string, unknown>[]
+  @IsOptional() @IsArray() mouvements?: Record<string, unknown>[]
 }
 
 export class PeriodeDto {
@@ -233,4 +234,13 @@ export class JournalDto {
   @IsString() @IsNotEmpty() le: string
   @IsString() @IsNotEmpty() action: string
   @IsOptional() @IsObject() details?: Record<string, unknown>
+}
+
+export class MouvementDto {
+  @IsOptional() @IsString() id?: string
+  @Matches(DATE, { message: `date ${MSG_DATE}` }) date: string
+  @IsString() @IsNotEmpty() matiereId: string
+  @IsIn(['achat', 'inventaire', 'perte'], { message: 'type : achat, inventaire ou perte' }) type: string
+  @Type(() => Number) @IsNumber({ maxDecimalPlaces: 3 }, { message: 'quantite doit être un nombre' }) @Min(0) quantite: number
+  @IsOptional() @ValidateIf((_, v) => v !== null) @Type(() => Number) @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) prix?: number | null
 }

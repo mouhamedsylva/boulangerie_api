@@ -1,7 +1,7 @@
 // Conversion entre le format du front (objets du localStorage) et les entités MySQL.
 // Règle : tout champ inconnu du front est rangé dans `extra` et restitué tel quel.
 import { BadRequestException } from '@nestjs/common'
-import { Abonnement, Cloture, Comptage, Decharge, Depense, Farine, Invendu, Livraison, LivraisonLigne, Parametres, Produit, Repas, Saisie, Vente, VenteLigne, Versement, Wave, SacInvendus, Matiere, EntreeJournal } from '../entites'
+import { Abonnement, Cloture, Comptage, Decharge, Depense, Farine, Invendu, Livraison, LivraisonLigne, Parametres, Produit, Repas, Saisie, Vente, VenteLigne, Versement, Wave, SacInvendus, Matiere, EntreeJournal, MouvementStock } from '../entites'
 
 export type Objet = Record<string, any>
 
@@ -442,4 +442,24 @@ export function journalVersEntite(f: Objet, rang = 0): EntreeJournal {
 }
 export function journalVersFront(e: EntreeJournal): Objet {
   return nettoyer({ id: e.id, date: e.date, le: e.le, action: e.action, details: e.details }, e.extra)
+}
+
+// ---------- Mouvements de stock (achat, inventaire, perte) ----------
+const TYPES_MOUVEMENT = ['achat', 'inventaire', 'perte']
+const CLES_MOUVEMENT = ['id', 'date', 'matiereId', 'type', 'quantite', 'prix'] as const
+export function mouvementVersEntite(f: Objet, rang = 0): MouvementStock {
+  const type = String(f.type ?? '')
+  if (!TYPES_MOUVEMENT.includes(type)) throw new BadRequestException('type : achat, inventaire ou perte')
+  if (!f.matiereId) throw new BadRequestException('Indiquez la matière première')
+  const quantite = Number(f.quantite)
+  if (!Number.isFinite(quantite) || quantite < 0 || (type !== 'inventaire' && quantite === 0)) throw new BadRequestException('Quantité invalide')
+  const prix = f.prix === null || f.prix === undefined || f.prix === '' ? null : Number(f.prix)
+  if (prix !== null && (!Number.isFinite(prix) || prix < 0)) throw new BadRequestException('Prix invalide')
+  return Object.assign(new MouvementStock(), {
+    id: String(f.id), rang, date: verifierDate(f.date), matiereId: String(f.matiereId), type,
+    quantite: quantite.toFixed(3), prix: prix === null ? null : prix.toFixed(2), extra: extraDe(f, CLES_MOUVEMENT),
+  })
+}
+export function mouvementVersFront(e: MouvementStock): Objet {
+  return nettoyer({ id: e.id, date: e.date, matiereId: e.matiereId, type: e.type, quantite: Number(e.quantite), prix: e.prix === null ? null : Number(e.prix) }, e.extra)
 }

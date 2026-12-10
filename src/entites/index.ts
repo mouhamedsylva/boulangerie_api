@@ -584,4 +584,36 @@ export class EntreeJournal {
   extra: Record<string, unknown> | null
 }
 
-export const ENTITES = [Parametres, Produit, Saisie, Depense, Abonnement, Livraison, LivraisonLigne, Vente, VenteLigne, Comptage, Farine, Invendu, Cloture, Repas, Wave, Versement, Decharge, SacInvendus, Matiere, EntreeJournal]
+// Mouvement de stock d'une matière première : achat (entrée), inventaire (quantité comptée)
+// ou perte (sortie). La consommation de la production est calculée par l'application (recettes).
+@Entity('mouvements_stock')
+export class MouvementStock {
+  @PrimaryColumn({ type: 'varchar', length: 40 })
+  id: string
+
+  @Column({ type: 'int', default: 0 })
+  rang: number
+
+  @Index('IDX_mouvements_stock_date')
+  @Column({ type: 'date' })
+  date: string
+
+  @Column({ type: 'varchar', length: 40 })
+  matiereId: string
+
+  // achat | inventaire | perte
+  @Column({ type: 'varchar', length: 20 })
+  type: string
+
+  @Column({ type: 'decimal', precision: 14, scale: 3 })
+  quantite: string
+
+  // Prix d'une unité payé (achats)
+  @Column({ type: 'decimal', precision: 14, scale: 2, nullable: true })
+  prix: string | null
+
+  @Column(json)
+  extra: Record<string, unknown> | null
+}
+
+export const ENTITES = [Parametres, Produit, Saisie, Depense, Abonnement, Livraison, LivraisonLigne, Vente, VenteLigne, Comptage, Farine, Invendu, Cloture, Repas, Wave, Versement, Decharge, SacInvendus, Matiere, EntreeJournal, MouvementStock]
