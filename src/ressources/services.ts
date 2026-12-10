@@ -1,12 +1,12 @@
 // Services des collections identifiées par `id`
-import { Injectable, NotFoundException } from '@nestjs/common'
-import { DataSource } from 'typeorm'
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common'
+import { DataSource, EntityManager } from 'typeorm'
 import { CollectionService } from '../commun/collection.service'
 import {
-  dechargeVersEntite, dechargeVersFront, abonnementVersEntite, abonnementVersFront, clotureVersEntite, clotureVersFront, comptageVersEntite, comptageVersFront, depenseVersEntite, depenseVersFront, farineVersEntite, farineVersFront, invenduVersEntite, invenduVersFront, repasVersEntite, repasVersFront, waveVersEntite, waveVersFront, versementVersEntite, versementVersFront, sacVersEntite, sacVersFront,
+  dechargeVersEntite, dechargeVersFront, abonnementVersEntite, abonnementVersFront, clotureVersEntite, clotureVersFront, comptageVersEntite, comptageVersFront, depenseVersEntite, depenseVersFront, farineVersEntite, farineVersFront, invenduVersEntite, invenduVersFront, repasVersEntite, repasVersFront, waveVersEntite, waveVersFront, versementVersEntite, versementVersFront, sacVersEntite, sacVersFront, matiereVersEntite, matiereVersFront, journalVersEntite, journalVersFront,
   livraisonVersEntite, livraisonVersFront, Objet, produitVersEntite, produitVersFront, venteVersEntite, venteVersFront,
 } from '../commun/mappeurs'
-import { Abonnement, Cloture, Comptage, Decharge, Depense, Farine, Invendu, Livraison, LivraisonLigne, Produit, Repas, Vente, VenteLigne, Versement, Wave, SacInvendus } from '../entites'
+import { Abonnement, Cloture, Comptage, Decharge, Depense, Farine, Invendu, Livraison, LivraisonLigne, Produit, Repas, Vente, VenteLigne, Versement, Wave, SacInvendus, Matiere, EntreeJournal } from '../entites'
 
 @Injectable()
 export class ProduitsService extends CollectionService<Produit> {
@@ -262,4 +262,30 @@ export class SacsService extends CollectionService<SacInvendus> {
   }
 }
 
-export const SERVICES_COLLECTIONS = [ProduitsService, DepensesService, AbonnementsService, LivraisonsService, VentesService, ComptagesService, FarineService, InvendusService, CloturesService, RepasService, WaveService, VersementsService, DechargesService, SacsService]
+@Injectable()
+export class MatieresService extends CollectionService<Matiere> {
+  constructor(ds: DataSource) {
+    super(ds, { entite: Matiere, alias: 'matiere', libelle: 'Matière première', versEntite: matiereVersEntite, versFront: matiereVersFront })
+  }
+}
+
+// Journal : on ajoute des entrées, on ne les modifie ni ne les supprime jamais
+@Injectable()
+export class JournalService extends CollectionService<EntreeJournal> {
+  constructor(ds: DataSource) {
+    super(ds, { entite: EntreeJournal, alias: 'journal', libelle: 'Entrée du journal', versEntite: journalVersEntite, versFront: journalVersFront, avecDate: true })
+  }
+
+  // Une entrée existante est renvoyée telle quelle (renvoi d'un envoi déjà reçu, import répété)
+  async enregistrer(f: Objet, m?: EntityManager, rangImpose?: number): Promise<Objet> {
+    const existant = f.id ? await this.trouver(String(f.id), m) : null
+    if (existant) return this.def.versFront(existant)
+    return super.enregistrer(f, m, rangImpose)
+  }
+
+  async supprimer(): Promise<{ supprime: string }> {
+    throw new ForbiddenException('Le journal des modifications ne peut pas être effacé')
+  }
+}
+
+export const SERVICES_COLLECTIONS = [ProduitsService, DepensesService, AbonnementsService, LivraisonsService, VentesService, ComptagesService, FarineService, InvendusService, CloturesService, RepasService, WaveService, VersementsService, DechargesService, SacsService, MatieresService, JournalService]

@@ -530,4 +530,58 @@ export class Decharge {
   extra: Record<string, unknown> | null
 }
 
-export const ENTITES = [Parametres, Produit, Saisie, Depense, Abonnement, Livraison, LivraisonLigne, Vente, VenteLigne, Comptage, Farine, Invendu, Cloture, Repas, Wave, Versement, Decharge, SacInvendus]
+// Matière première (farine, levure, sucre…) : prix d'achat par unité, pour le coût de revient.
+// Les recettes sont rangées dans les produits (champ « recette », colonne extra).
+@Entity('matieres')
+export class Matiere {
+  @PrimaryColumn({ type: 'varchar', length: 40 })
+  id: string
+
+  @Column({ type: 'int', default: 0 })
+  rang: number
+
+  @Column({ type: 'varchar', length: 120 })
+  nom: string
+
+  // kg, g, L, unité, sac…
+  @Column({ type: 'varchar', length: 20 })
+  unite: string
+
+  // Prix d'une unité en FCFA (2 décimales : 0,35 FCFA le gramme)
+  @Column({ type: 'decimal', precision: 14, scale: 2, default: 0 })
+  prix: string
+
+  @Column(json)
+  extra: Record<string, unknown> | null
+}
+
+// Journal des modifications : clôtures, réouvertures (motif), absences de livraison déclarées.
+// Une entrée n'est jamais modifiée ni supprimée (trace d'audit).
+@Entity('journal')
+export class EntreeJournal {
+  @PrimaryColumn({ type: 'varchar', length: 40 })
+  id: string
+
+  @Column({ type: 'int', default: 0 })
+  rang: number
+
+  // Jour concerné
+  @Index('IDX_journal_date')
+  @Column({ type: 'date' })
+  date: string
+
+  // Date-heure de l'action (ISO)
+  @Column({ type: 'varchar', length: 30 })
+  le: string
+
+  @Column({ type: 'varchar', length: 40 })
+  action: string
+
+  @Column(json)
+  details: Record<string, unknown> | null
+
+  @Column(json)
+  extra: Record<string, unknown> | null
+}
+
+export const ENTITES = [Parametres, Produit, Saisie, Depense, Abonnement, Livraison, LivraisonLigne, Vente, VenteLigne, Comptage, Farine, Invendu, Cloture, Repas, Wave, Versement, Decharge, SacInvendus, Matiere, EntreeJournal]

@@ -1,7 +1,7 @@
 // Conversion entre le format du front (objets du localStorage) et les entités MySQL.
 // Règle : tout champ inconnu du front est rangé dans `extra` et restitué tel quel.
 import { BadRequestException } from '@nestjs/common'
-import { Abonnement, Cloture, Comptage, Decharge, Depense, Farine, Invendu, Livraison, LivraisonLigne, Parametres, Produit, Repas, Saisie, Vente, VenteLigne, Versement, Wave, SacInvendus } from '../entites'
+import { Abonnement, Cloture, Comptage, Decharge, Depense, Farine, Invendu, Livraison, LivraisonLigne, Parametres, Produit, Repas, Saisie, Vente, VenteLigne, Versement, Wave, SacInvendus, Matiere, EntreeJournal } from '../entites'
 
 export type Objet = Record<string, any>
 
@@ -413,4 +413,33 @@ export function dechargeVersEntite(f: Objet, rang = 0): Decharge {
 }
 export function dechargeVersFront(e: Decharge): Objet {
   return nettoyer({ id: e.id, numero: e.numero, debut: e.debut, fin: e.fin, date: e.date, total: e.total, montant: e.montant, reste: e.reste, signature: e.signature }, e.extra)
+}
+
+// ---------- Matières premières : prix par unité (FCFA, 2 décimales) ----------
+const CLES_MATIERE = ['id', 'nom', 'unite', 'prix'] as const
+export function matiereVersEntite(f: Objet, rang = 0): Matiere {
+  const nom = texte(f.nom)?.trim()
+  if (!nom) throw new BadRequestException('La matière première doit avoir un nom')
+  const unite = texte(f.unite)?.trim()
+  if (!unite) throw new BadRequestException("Indiquez l'unité de la matière première (kg, L, unité…)")
+  const prix = Number(f.prix)
+  if (!Number.isFinite(prix) || prix < 0) throw new BadRequestException('Le prix de la matière première doit être un nombre positif')
+  return Object.assign(new Matiere(), { id: String(f.id), rang, nom: nom.slice(0, 120), unite: unite.slice(0, 20), prix: prix.toFixed(2), extra: extraDe(f, CLES_MATIERE) })
+}
+export function matiereVersFront(e: Matiere): Objet {
+  return nettoyer({ id: e.id, nom: e.nom, unite: e.unite, prix: Number(e.prix) }, e.extra)
+}
+
+// ---------- Journal des modifications (entrées non modifiables) ----------
+const CLES_JOURNAL = ['id', 'date', 'le', 'action', 'details'] as const
+export function journalVersEntite(f: Objet, rang = 0): EntreeJournal {
+  const action = texte(f.action)?.trim()
+  if (!action) throw new BadRequestException("L'entrée du journal doit avoir une action")
+  const le = texte(f.le)
+  if (!le || Number.isNaN(Date.parse(le))) throw new BadRequestException("L'entrée du journal doit avoir une date-heure (le)")
+  const details = f.details && typeof f.details === 'object' && !Array.isArray(f.details) ? f.details : null
+  return Object.assign(new EntreeJournal(), { id: String(f.id), rang, date: verifierDate(f.date), le: le.slice(0, 30), action: action.slice(0, 40), details, extra: extraDe(f, CLES_JOURNAL) })
+}
+export function journalVersFront(e: EntreeJournal): Objet {
+  return nettoyer({ id: e.id, date: e.date, le: e.le, action: e.action, details: e.details }, e.extra)
 }

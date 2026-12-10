@@ -43,6 +43,8 @@ La configuration se trouve dans `.env` (voir `.env.example`) : `DB_HOST`, `DB_PO
 | `wave` | Total reçu par Wave par jour (commun aux deux activités), ajouté aux espèces de la caisse |
 | `versements` | Total versé par le propriétaire dans la caisse par jour (pas une vente ; ajouté à l’argent attendu) |
 | `decharges` | Décharges : somme remise au propriétaire pour une période (`debut`, `fin`, `date` de remise, `total` de la période, `montant` remis, `reste` en caisse pour note, `signature` en image dataURL, `numero` DEC-AAAAMM-NNN ; `proprietaire`, `remisPar`, `note` dans `extra`) |
+| `matieres` | Matières premières : `nom`, `unite` (kg, L, unité…), `prix` d’une unité en FCFA (2 décimales). Les recettes sont dans les produits (`recette` : `rendement`, `ingredients` [{ `matiereId`, `quantite` }], `autresFrais`), colonne `extra` |
+| `journal` | Journal des modifications : `date` du jour concerné, `le` (date-heure), `action` (`cloture`, `reouverture`, `livraison-absente`), `details` (motif, chiffres avant/après). Ajout seulement : une entrée existante n’est jamais modifiée, la suppression est refusée (403) |
 
 Les identifiants sont ceux créés par l'application. La colonne `extra` (JSON) conserve tout champ non prévu, pour qu'aucune donnée ne soit perdue.
 
@@ -182,6 +184,13 @@ Dans `/inventaire` (sans `activite`), `wave.total` est le total reçu par Wave e
 | GET | `/decharges?debut=&fin=` | Décharges (filtrées sur la date de remise) |
 | GET / PUT / DELETE | `/decharges/:id` | Lire, enregistrer (`debut` ≤ `fin`, `total` et `montant` ≥ 0, signature image), supprimer |
 | POST | `/decharges` | Créer |
+| GET | `/matieres` | Matières premières |
+| GET / PUT / DELETE | `/matieres/:id` | Lire, enregistrer (`nom`, `unite`, `prix` ≥ 0), supprimer |
+| POST | `/matieres` | Créer |
+| GET | `/journal?debut=&fin=` | Journal des modifications (filtré sur le jour concerné) |
+| GET / PUT | `/journal/:id` | Lire, ajouter une entrée (si l’entrée existe déjà, elle est renvoyée sans changement) |
+| POST | `/journal` | Ajouter une entrée |
+| DELETE | `/journal/:id` | Refusé (403) : le journal ne s’efface pas |
 
 Dans `/inventaire` (sans `activite`), `versements.total` donne le total de la période.
 

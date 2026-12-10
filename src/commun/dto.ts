@@ -142,6 +142,8 @@ export class ImportDto {
   @IsOptional() @IsArray() versements?: Record<string, unknown>[]
   @IsOptional() @IsArray() decharges?: Record<string, unknown>[]
   @IsOptional() @IsArray() sacs?: Record<string, unknown>[]
+  @IsOptional() @IsArray() matieres?: Record<string, unknown>[]
+  @IsOptional() @IsArray() journal?: Record<string, unknown>[]
 }
 
 export class PeriodeDto {
@@ -216,4 +218,19 @@ export class RepasDto {
   @Matches(DATE, { message: `date ${MSG_DATE}` }) date: string
   @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(0) petitDejeuner?: number | null
   @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(0) dejeuner?: number | null
+}
+
+export class MatiereDto {
+  @IsOptional() @IsString() id?: string
+  @IsString() @IsNotEmpty({ message: 'nom obligatoire' }) nom: string
+  @IsString() @IsNotEmpty({ message: 'unite obligatoire' }) unite: string
+  @Type(() => Number) @IsNumber({ maxDecimalPlaces: 2 }, { message: 'prix doit être un nombre (2 décimales au plus)' }) @Min(0, { message: 'prix ne peut pas être négatif' }) prix: number
+}
+
+export class JournalDto {
+  @IsOptional() @IsString() id?: string
+  @Matches(DATE, { message: `date ${MSG_DATE}` }) date: string
+  @IsString() @IsNotEmpty() le: string
+  @IsString() @IsNotEmpty() action: string
+  @IsOptional() @IsObject() details?: Record<string, unknown>
 }

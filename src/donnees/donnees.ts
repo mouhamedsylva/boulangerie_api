@@ -7,7 +7,7 @@ import { ImportDto } from '../commun/dto'
 import { Objet, saisieVersEntite } from '../commun/mappeurs'
 import { Saisie } from '../entites'
 import { ParametresService } from '../parametres/parametres'
-import { AbonnementsService, CloturesService, ComptagesService, DepensesService, FarineService, InvendusService, LivraisonsService, ProduitsService, RepasService, VentesService, VersementsService, WaveService, DechargesService, SacsService } from '../ressources/services'
+import { AbonnementsService, CloturesService, ComptagesService, DepensesService, FarineService, InvendusService, LivraisonsService, ProduitsService, RepasService, VentesService, VersementsService, WaveService, DechargesService, SacsService, MatieresService, JournalService } from '../ressources/services'
 import { SaisiesService } from '../saisies/saisies'
 
 export interface Compteurs {
@@ -27,6 +27,8 @@ export interface Compteurs {
   versements: number
   decharges: number
   sacs: number
+  matieres: number
+  journal: number
 }
 
 @Injectable()
@@ -49,10 +51,12 @@ export class DonneesService {
     private readonly versements: VersementsService,
     private readonly sacs: SacsService,
     private readonly decharges: DechargesService,
+    private readonly matieres: MatieresService,
+    private readonly journal: JournalService,
   ) {}
 
   async tout(): Promise<Objet> {
-    const [parametres, produits, saisies, abonnements, depenses, livraisons, ventes, comptages, farine, invendus, clotures, repas, wave, versements, decharges, sacs] = await Promise.all([
+    const [parametres, produits, saisies, abonnements, depenses, livraisons, ventes, comptages, farine, invendus, clotures, repas, wave, versements, decharges, sacs, matieres, journal] = await Promise.all([
       this.parametres.lire(),
       this.produits.lister(),
       this.saisies.lister(),
@@ -69,8 +73,10 @@ export class DonneesService {
       this.versements.lister(),
       this.decharges.lister(),
       this.sacs.lister(),
+      this.matieres.lister(),
+      this.journal.lister(),
     ])
-    return { parametres, produits, saisies, abonnements, depenses, livraisons, ventes, comptages, farine, invendus, clotures, repas, wave, versements, decharges, sacs }
+    return { parametres, produits, saisies, abonnements, depenses, livraisons, ventes, comptages, farine, invendus, clotures, repas, wave, versements, decharges, sacs, matieres, journal }
   }
 
   async compteurs(m?: EntityManager): Promise<Compteurs> {
@@ -93,6 +99,8 @@ export class DonneesService {
       versements: await this.versements.compter(m),
       decharges: await this.decharges.compter(m),
       sacs: await this.sacs.compter(m),
+      matieres: await this.matieres.compter(m),
+      journal: await this.journal.compter(m),
     }
   }
 
@@ -125,6 +133,8 @@ export class DonneesService {
       versements: d.versements?.length ?? 0,
       decharges: d.decharges?.length ?? 0,
       sacs: d.sacs?.length ?? 0,
+      matieres: d.matieres?.length ?? 0,
+      journal: d.journal?.length ?? 0,
     }
     try {
       await this.ds.transaction(async (m) => {
@@ -148,6 +158,8 @@ export class DonneesService {
         for (const [i, x] of (d.versements ?? []).entries()) await this.versements.enregistrer(x, m, i)
         for (const [i, x] of (d.decharges ?? []).entries()) await this.decharges.enregistrer(x, m, i)
         for (const [i, x] of (d.sacs ?? []).entries()) await this.sacs.enregistrer(x, m, i)
+        for (const [i, x] of (d.matieres ?? []).entries()) await this.matieres.enregistrer(x, m, i)
+        for (const [i, x] of (d.journal ?? []).entries()) await this.journal.enregistrer(x, m, i)
       })
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e)
