@@ -236,7 +236,8 @@ export function venteVersFront(e: Vente): Objet {
 }
 
 // ---------- Farine du jour : utilisée (kg) et restante (restant), en kilos ----------
-const CLES_FARINE = ['id', 'date', 'kg', 'restant'] as const
+// kg = boulangerie, kgPatisserie = pâtisserie, restant = stock commun
+const CLES_FARINE = ['id', 'date', 'kg', 'kgPatisserie', 'restant'] as const
 function kilosOuNull(v: unknown, champ: string): number | null {
   if (v === null || v === undefined || v === '') return null
   const n = Number(v)
@@ -246,19 +247,21 @@ function kilosOuNull(v: unknown, champ: string): number | null {
 export function farineVersEntite(f: Objet, rang = 0): Farine {
   const date = verifierDate(f.date ?? f.id)
   const kg = kilosOuNull(f.kg, 'utilisée')
+  const kgPatisserie = kilosOuNull(f.kgPatisserie, 'utilisée pâtisserie')
   const restant = kilosOuNull(f.restant, 'restante')
-  if (kg === null && restant === null) throw new BadRequestException('Indiquez la farine utilisée ou la farine restante')
+  if (kg === null && kgPatisserie === null && restant === null) throw new BadRequestException('Indiquez la farine utilisée ou la farine restante')
   return Object.assign(new Farine(), {
     id: String(f.id ?? date),
     rang,
     date,
     kg,
+    kgPatisserie,
     restant,
     extra: extraDe(f, CLES_FARINE),
   })
 }
 export function farineVersFront(e: Farine): Objet {
-  return nettoyer({ id: e.id, date: e.date, kg: e.kg, restant: e.restant }, e.extra)
+  return nettoyer({ id: e.id, date: e.date, kg: e.kg, kgPatisserie: e.kgPatisserie, restant: e.restant }, e.extra)
 }
 
 // ---------- Comptages de caisse ----------

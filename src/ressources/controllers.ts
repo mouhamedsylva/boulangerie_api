@@ -89,7 +89,7 @@ export class ComptagesController {
 export class FarineController {
   constructor(private readonly s: FarineService) {}
   @Get() lister(@Query() p: PeriodeDto) { return this.s.lister({ debut: p.debut, fin: p.fin }) }
-  @Get('total') total(@Query() p: PeriodeDto) { return this.s.total(p.debut, p.fin) }
+  @Get('total') total(@Query() p: PeriodeDto) { return this.s.total(p.debut, p.fin, p.activite) }
   @Get(':id') lire(@Param('id') id: string) { return this.s.lire(id) }
   @Post() creer(@Body() b: FarineDto) { return this.s.creer({ ...b, id: b.id ?? b.date }) }
   @Put(':id') enregistrer(@Param('id') id: string, @Body() b: FarineDto) { return this.s.enregistrer({ ...b, id }) }

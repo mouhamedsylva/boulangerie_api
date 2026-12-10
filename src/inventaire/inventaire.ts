@@ -129,16 +129,13 @@ export class InventaireService {
     const [depenses, caisse, farine, repas, wave, versements] = await Promise.all([
       this.depenses.total(debut, fin),
       this.comptages.total(debut, fin, activite),
-      this.farine.total(debut, fin),
+      this.farine.total(debut, fin, activite),
       this.repas.total(debut, fin),
       this.wave.total(debut, fin),
       this.versements.total(debut, fin),
     ])
-    // Repas du personnel et farine : boulangerie
-    if (activite === 'patisserie') {
-      Object.assign(repas, { petitDejeuner: 0, dejeuner: 0, total: 0 })
-      Object.assign(farine, { kg: 0, jours: 0, restant: null, dateRestant: null })
-    }
+    // Repas du personnel : boulangerie (la farine est déjà comptée par activité ; le stock restant est commun)
+    if (activite === 'patisserie') Object.assign(repas, { petitDejeuner: 0, dejeuner: 0, total: 0 })
     // Invendus des seuls produits de l'activité
     const invendusVus = { jete: 0, donne: 0, revendu: 0, transforme: 0 }
     for (const x of invendus.parJour) if (parId.has(x.produitId)) for (const k of Object.keys(invendusVus) as (keyof typeof invendusVus)[]) invendusVus[k] += x[k] || 0

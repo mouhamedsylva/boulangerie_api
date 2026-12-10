@@ -36,7 +36,7 @@ La configuration se trouve dans `.env` (voir `.env.example`) : `DB_HOST`, `DB_PO
 | `livraisons` + `livraison_lignes` | Bons de livraison et leurs lignes, avec l'historique |
 | `ventes` + `vente_lignes` | Tickets de caisse et leurs lignes |
 | `comptages` | Comptages de la caisse (« Total de caisse »), une caisse par `activite` |
-| `farine` | Farine par jour, en kg : `kg` utilisée, `restant` en stock (une ligne par jour, id = date ; au moins un des deux) |
+| `farine` | Farine par jour, en kg (stock commun) : `kg` utilisée par la boulangerie, `kg_patisserie` par la pâtisserie, `restant` en stock (une ligne par jour, id = date ; au moins un des trois) |
 | `invendus` | Devenir des pains restants par jour et par produit : jetés, donnés, revendus (prix de revente), transformés |
 | `clotures` | Journées clôturées : heure, récapitulatif figé (JSON), note |
 | `repas` | Repas du personnel par jour : sommes du petit-déjeuner et du déjeuner (retirées de la vente totale) |
@@ -137,8 +137,8 @@ Dates au format `AAAA-MM-JJ`. Les périodes s'indiquent avec `?debut=&fin=`.
 | Méthode | Chemin | Rôle |
 |---|---|---|
 | GET | `/farine?debut=&fin=` | Farine utilisée par jour |
-| GET | `/farine/total?debut=&fin=` | Kilos utilisés sur la période + farine restante au dernier jour renseigné (`restant`, `dateRestant`) |
-| GET / PUT / DELETE | `/farine/:date` | Lire, enregistrer (`{ date, kg?, restant? }`), supprimer la farine d’un jour |
+| GET | `/farine/total?debut=&fin=&activite=` | Kilos utilisés sur la période (boulangerie, pâtisserie ou les deux) + farine restante au dernier jour renseigné (`restant`, `dateRestant`) |
+| GET / PUT / DELETE | `/farine/:date` | Lire, enregistrer (`{ date, kg?, kgPatisserie?, restant? }`), supprimer la farine d’un jour |
 | POST | `/farine` | Créer la saisie d’un jour |
 
 **Invendus et pertes** (id = `AAAA-MM-JJ_produitId`, date = jour de fabrication)

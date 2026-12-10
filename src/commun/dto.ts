@@ -158,6 +158,7 @@ export class FarineDto {
   @IsOptional() @IsString() id?: string
   @Matches(DATE, { message: `date ${MSG_DATE}` }) date: string
   @IsOptional() @ValidateIf((_, v) => v !== null) @Type(() => Number) @IsNumber({ maxDecimalPlaces: 2 }, { message: 'kg doit être un nombre' }) @Min(0, { message: 'kg ne peut pas être négatif' }) kg?: number | null
+  @IsOptional() @ValidateIf((_, v) => v !== null) @Type(() => Number) @IsNumber({ maxDecimalPlaces: 2 }, { message: 'kgPatisserie doit être un nombre' }) @Min(0, { message: 'kgPatisserie ne peut pas être négatif' }) kgPatisserie?: number | null
   @IsOptional() @ValidateIf((_, v) => v !== null) @Type(() => Number) @IsNumber({ maxDecimalPlaces: 2 }, { message: 'restant doit être un nombre' }) @Min(0, { message: 'restant ne peut pas être négatif' }) restant?: number | null
 }
 

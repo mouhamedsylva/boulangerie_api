@@ -167,11 +167,16 @@ export class FarineService extends CollectionService<Farine> {
     super(ds, { entite: Farine, alias: 'farine', libelle: 'Farine du jour', versEntite: farineVersEntite, versFront: farineVersFront, avecDate: true })
   }
 
-  // Kilos utilisés sur la période + farine restante au dernier jour renseigné
-  async total(debut?: string, fin?: string) {
+  // Kilos utilisés sur la période (par activité, ou les deux) + farine restante (stock commun)
+  async total(debut?: string, fin?: string, activite?: string) {
     const liste = (await this.lister({ debut, fin })).sort((a, b) => a.date.localeCompare(b.date))
-    const utilises = liste.filter((f) => f.kg != null)
-    const kg = Math.round(utilises.reduce((t, f) => t + f.kg, 0) * 100) / 100
+    const kgDe = (f: Record<string, any>): number | null => {
+      if (activite === 'boulangerie') return f.kg ?? null
+      if (activite === 'patisserie') return f.kgPatisserie ?? null
+      return f.kg == null && f.kgPatisserie == null ? null : (f.kg ?? 0) + (f.kgPatisserie ?? 0)
+    }
+    const utilises = liste.filter((f) => kgDe(f) != null)
+    const kg = Math.round(utilises.reduce((t, f) => t + (kgDe(f) as number), 0) * 100) / 100
     const dernierStock = [...liste].reverse().find((f) => f.restant != null)
     return {
       debut: debut ?? null,

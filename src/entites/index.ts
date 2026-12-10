@@ -327,7 +327,11 @@ export class Farine {
   @Column({ type: 'decimal', precision: 8, scale: 2, nullable: true, transformer: kilos })
   kg: number | null
 
-  // kilos de farine restant en stock (fin de journée) ; null = non saisi
+  // kilos utilisés par la pâtisserie (même stock de farine) ; null = non saisi
+  @Column({ name: 'kg_patisserie', type: 'decimal', precision: 8, scale: 2, nullable: true, transformer: kilos })
+  kgPatisserie: number | null
+
+  // kilos de farine restant en stock (commun aux deux activités) (fin de journée) ; null = non saisi
   @Column({ type: 'decimal', precision: 8, scale: 2, nullable: true, transformer: kilos })
   restant: number | null
 
