@@ -620,4 +620,68 @@ export class MouvementStock {
   extra: Record<string, unknown> | null
 }
 
-export const ENTITES = [Parametres, Produit, Saisie, Depense, Abonnement, Livraison, LivraisonLigne, Vente, VenteLigne, Comptage, Farine, Invendu, Cloture, Repas, Wave, Versement, Decharge, SacInvendus, Matiere, EntreeJournal, MouvementStock]
+// Facture d'un fournisseur : une facture peut couvrir plusieurs dépenses.
+// Le lien est ici (et non dans la dépense) : on peut ajouter la facture d'une ancienne dépense
+// sans modifier une journée clôturée.
+@Entity('factures')
+export class Facture {
+  @PrimaryColumn({ type: 'varchar', length: 40 })
+  id: string
+
+  @Column({ type: 'int', default: 0 })
+  rang: number
+
+  // Numéro de classement donné par l'application (F-2026-001), à recopier sur le papier
+  @Column({ type: 'varchar', length: 40 })
+  reference: string
+
+  // Numéro écrit sur la facture par le fournisseur (facultatif)
+  @Column({ type: 'varchar', length: 80, nullable: true })
+  numero: string | null
+
+  @Column({ type: 'varchar', length: 160 })
+  fournisseur: string
+
+  @Index('IDX_factures_date')
+  @Column({ type: 'date' })
+  date: string
+
+  @Column(entier)
+  montant: number
+
+  // Identifiants des dépenses couvertes
+  @Column(json)
+  depenses: string[] | null
+
+  // [{ id, le, taille }] ; l'image est dans facture_photos
+  @Column(json)
+  photos: Record<string, unknown>[] | null
+
+  @Column(json)
+  extra: Record<string, unknown> | null
+}
+
+// Photo d'une facture. Jamais renvoyée avec les données : lue une par une.
+@Entity('facture_photos')
+export class FacturePhoto {
+  @PrimaryColumn({ type: 'varchar', length: 40 })
+  id: string
+
+  @Index('IDX_facture_photos_facture')
+  @Column({ type: 'varchar', length: 40 })
+  factureId: string
+
+  @Column({ type: 'varchar', length: 40 })
+  type: string
+
+  @Column({ type: 'int', default: 0 })
+  taille: number
+
+  @Column({ type: 'varchar', length: 30 })
+  le: string
+
+  @Column({ type: 'longblob' })
+  contenu: Buffer
+}
+
+export const ENTITES = [Parametres, Produit, Saisie, Depense, Abonnement, Livraison, LivraisonLigne, Vente, VenteLigne, Comptage, Farine, Invendu, Cloture, Repas, Wave, Versement, Decharge, SacInvendus, Matiere, EntreeJournal, MouvementStock, Facture, FacturePhoto]

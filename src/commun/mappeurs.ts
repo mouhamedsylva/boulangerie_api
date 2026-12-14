@@ -1,7 +1,7 @@
 // Conversion entre le format du front (objets du localStorage) et les entités MySQL.
 // Règle : tout champ inconnu du front est rangé dans `extra` et restitué tel quel.
 import { BadRequestException } from '@nestjs/common'
-import { Abonnement, Cloture, Comptage, Decharge, Depense, Farine, Invendu, Livraison, LivraisonLigne, Parametres, Produit, Repas, Saisie, Vente, VenteLigne, Versement, Wave, SacInvendus, Matiere, EntreeJournal, MouvementStock } from '../entites'
+import { Abonnement, Cloture, Comptage, Decharge, Depense, Farine, Invendu, Livraison, LivraisonLigne, Parametres, Produit, Repas, Saisie, Vente, VenteLigne, Versement, Wave, SacInvendus, Matiere, EntreeJournal, MouvementStock, Facture } from '../entites'
 
 export type Objet = Record<string, any>
 
@@ -445,6 +445,30 @@ export function journalVersEntite(f: Objet, rang = 0): EntreeJournal {
 }
 export function journalVersFront(e: EntreeJournal): Objet {
   return nettoyer({ id: e.id, date: e.date, le: e.le, action: e.action, details: e.details }, e.extra)
+}
+
+// ---------- Factures des dépenses ----------
+const CLES_FACTURE = ['id', 'reference', 'numero', 'fournisseur', 'date', 'montant', 'depenses', 'photos'] as const
+export function factureVersEntite(f: Objet, rang = 0): Facture {
+  const fournisseur = texte(f.fournisseur)?.trim()
+  if (!fournisseur) throw new BadRequestException('Indiquez le fournisseur de la facture')
+  const montant = sommeOuNull(f.montant, 'montant de la facture')
+  if (montant === null) throw new BadRequestException('Indiquez le montant de la facture')
+  return Object.assign(new Facture(), {
+    id: String(f.id),
+    rang,
+    reference: (texte(f.reference)?.trim() || String(f.id)).slice(0, 40),
+    numero: texte(f.numero)?.trim().slice(0, 80) || null,
+    fournisseur: fournisseur.slice(0, 160),
+    date: verifierDate(f.date),
+    montant,
+    depenses: Array.isArray(f.depenses) ? [...new Set(f.depenses.map(String))] : [],
+    photos: Array.isArray(f.photos) ? f.photos : [],
+    extra: extraDe(f, CLES_FACTURE),
+  })
+}
+export function factureVersFront(e: Facture): Objet {
+  return nettoyer({ id: e.id, reference: e.reference, numero: e.numero, fournisseur: e.fournisseur, date: e.date, montant: e.montant, depenses: e.depenses ?? [], photos: e.photos ?? [] }, e.extra)
 }
 
 // ---------- Mouvements de stock (achat, inventaire, perte) ----------

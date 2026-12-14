@@ -1,12 +1,12 @@
 // Services des collections identifiées par `id`
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common'
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common'
 import { DataSource, EntityManager } from 'typeorm'
 import { CollectionService } from '../commun/collection.service'
 import {
-  dechargeVersEntite, dechargeVersFront, abonnementVersEntite, abonnementVersFront, clotureVersEntite, clotureVersFront, comptageVersEntite, comptageVersFront, depenseVersEntite, depenseVersFront, farineVersEntite, farineVersFront, invenduVersEntite, invenduVersFront, repasVersEntite, repasVersFront, waveVersEntite, waveVersFront, versementVersEntite, versementVersFront, sacVersEntite, sacVersFront, matiereVersEntite, matiereVersFront, journalVersEntite, journalVersFront, mouvementVersEntite, mouvementVersFront,
+  dechargeVersEntite, dechargeVersFront, abonnementVersEntite, abonnementVersFront, clotureVersEntite, clotureVersFront, comptageVersEntite, comptageVersFront, depenseVersEntite, depenseVersFront, farineVersEntite, farineVersFront, invenduVersEntite, invenduVersFront, repasVersEntite, repasVersFront, waveVersEntite, waveVersFront, versementVersEntite, versementVersFront, sacVersEntite, sacVersFront, matiereVersEntite, matiereVersFront, journalVersEntite, journalVersFront, mouvementVersEntite, mouvementVersFront, factureVersEntite, factureVersFront,
   livraisonVersEntite, livraisonVersFront, Objet, produitVersEntite, produitVersFront, venteVersEntite, venteVersFront,
 } from '../commun/mappeurs'
-import { Abonnement, Cloture, Comptage, Decharge, Depense, Farine, Invendu, Livraison, LivraisonLigne, Produit, Repas, Vente, VenteLigne, Versement, Wave, SacInvendus, Matiere, EntreeJournal, MouvementStock } from '../entites'
+import { Abonnement, Cloture, Comptage, Decharge, Depense, Farine, Invendu, Livraison, LivraisonLigne, Produit, Repas, Vente, VenteLigne, Versement, Wave, SacInvendus, Matiere, EntreeJournal, MouvementStock, Facture, FacturePhoto } from '../entites'
 
 @Injectable()
 export class ProduitsService extends CollectionService<Produit> {
@@ -300,4 +300,38 @@ export class MouvementsService extends CollectionService<MouvementStock> {
   }
 }
 
-export const SERVICES_COLLECTIONS = [ProduitsService, DepensesService, AbonnementsService, LivraisonsService, VentesService, ComptagesService, FarineService, InvendusService, CloturesService, RepasService, WaveService, VersementsService, DechargesService, SacsService, MatieresService, JournalService, MouvementsService]
+// Taille maximale d'une photo (le téléphone la réduit avant l'envoi : environ 0,4 Mo)
+const PHOTO_MAX = 3 * 1024 * 1024
+
+@Injectable()
+export class FacturesService extends CollectionService<Facture> {
+  constructor(ds: DataSource) {
+    super(ds, { entite: Facture, alias: 'facture', libelle: 'Facture', versEntite: factureVersEntite, versFront: factureVersFront, avecDate: true })
+  }
+
+  // La photo est envoyée avant la fiche. Un renvoi de la même photo ne crée pas de doublon.
+  // Supprimer une facture ne supprime pas ses photos : restaurer une sauvegarde les retrouve.
+  async ajouterPhoto(factureId: string, id: string, image: string): Promise<Objet> {
+    const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+=*)$/.exec(image)
+    if (!m) throw new BadRequestException('Photo invalide : envoyez une image JPG, PNG ou WebP')
+    const contenu = Buffer.from(m[2], 'base64')
+    if (contenu.length > PHOTO_MAX) throw new BadRequestException('Photo trop lourde (3 Mo au plus)')
+    const repo = this.ds.getRepository(FacturePhoto)
+    const existante = await repo.findOne({ where: { id }, select: { id: true, factureId: true, taille: true, le: true } })
+    if (existante) {
+      if (existante.factureId !== factureId) throw new ConflictException('Cette photo appartient à une autre facture')
+      return { id, le: existante.le, taille: existante.taille }
+    }
+    const le = new Date().toISOString()
+    await repo.insert({ id, factureId, type: m[1], taille: contenu.length, le, contenu })
+    return { id, le, taille: contenu.length }
+  }
+
+  async lirePhoto(factureId: string, id: string): Promise<Objet> {
+    const p = await this.ds.getRepository(FacturePhoto).findOne({ where: { id, factureId } })
+    if (!p) throw new NotFoundException('Photo introuvable')
+    return { id: p.id, le: p.le, taille: p.taille, image: `data:${p.type};base64,${p.contenu.toString('base64')}` }
+  }
+}
+
+export const SERVICES_COLLECTIONS = [ProduitsService, DepensesService, AbonnementsService, LivraisonsService, VentesService, ComptagesService, FarineService, InvendusService, CloturesService, RepasService, WaveService, VersementsService, DechargesService, SacsService, MatieresService, JournalService, MouvementsService, FacturesService]

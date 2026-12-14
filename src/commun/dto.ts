@@ -145,6 +145,7 @@ export class ImportDto {
   @IsOptional() @IsArray() matieres?: Record<string, unknown>[]
   @IsOptional() @IsArray() journal?: Record<string, unknown>[]
   @IsOptional() @IsArray() mouvements?: Record<string, unknown>[]
+  @IsOptional() @IsArray() factures?: Record<string, unknown>[]
 }
 
 export class PeriodeDto {
@@ -227,6 +228,22 @@ export class MatiereDto {
   @IsString() @IsNotEmpty({ message: 'nom obligatoire' }) nom: string
   @IsString() @IsNotEmpty({ message: 'unite obligatoire' }) unite: string
   @Type(() => Number) @IsNumber({ maxDecimalPlaces: 2 }, { message: 'prix doit être un nombre (2 décimales au plus)' }) @Min(0, { message: 'prix ne peut pas être négatif' }) prix: number
+}
+
+export class FactureDto {
+  @IsOptional() @IsString() id?: string
+  @IsOptional() @IsString() reference?: string
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsString() numero?: string | null
+  @IsString() @IsNotEmpty({ message: 'Le fournisseur est obligatoire' }) fournisseur: string
+  @Matches(DATE, { message: `date ${MSG_DATE}` }) date: string
+  @IsInt({ message: 'montant doit être un nombre entier' }) @Min(0, { message: 'montant ne peut pas être négatif' }) montant: number
+  @IsOptional() @IsArray() @IsString({ each: true }) depenses?: string[]
+  @IsOptional() @IsArray() photos?: Record<string, unknown>[]
+}
+
+export class PhotoDto {
+  @IsString() @Matches(/^[\w-]{1,40}$/, { message: 'id de photo invalide' }) id: string
+  @IsString() @IsNotEmpty({ message: 'Photo manquante' }) image: string
 }
 
 export class JournalDto {

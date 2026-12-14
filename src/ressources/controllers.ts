@@ -1,8 +1,8 @@
 // Endpoints REST des collections (préfixe global /api)
 import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query } from '@nestjs/common'
-import { DechargeDto, AbonnementDto, ClotureDto, ComptageDto, DepenseDto, FarineDto, InvenduDto, RepasDto, WaveDto, VersementDto, SacDto, MatiereDto, JournalDto, MouvementDto, EncaisserReleveDto, LivraisonDto, PeriodeDto, ProduitDto, StatutLivraisonDto, VenteDto } from '../commun/dto'
+import { DechargeDto, AbonnementDto, ClotureDto, ComptageDto, DepenseDto, FarineDto, InvenduDto, RepasDto, WaveDto, VersementDto, SacDto, MatiereDto, JournalDto, MouvementDto, FactureDto, PhotoDto, EncaisserReleveDto, LivraisonDto, PeriodeDto, ProduitDto, StatutLivraisonDto, VenteDto } from '../commun/dto'
 import { verifierDate } from '../commun/mappeurs'
-import { DechargesService, AbonnementsService, CloturesService, ComptagesService, DepensesService, FarineService, InvendusService, LivraisonsService, ProduitsService, RepasService, VentesService, VersementsService, WaveService, SacsService, MatieresService, JournalService, MouvementsService } from './services'
+import { DechargesService, AbonnementsService, CloturesService, ComptagesService, DepensesService, FarineService, InvendusService, LivraisonsService, ProduitsService, RepasService, VentesService, VersementsService, WaveService, SacsService, MatieresService, JournalService, MouvementsService, FacturesService } from './services'
 
 @Controller('produits')
 export class ProduitsController {
@@ -211,4 +211,17 @@ export class MouvementsController {
   @Delete(':id') supprimer(@Param('id') id: string) { return this.s.supprimer(id) }
 }
 
-export const CONTROLEURS_COLLECTIONS = [ProduitsController, DepensesController, AbonnementsController, LivraisonsController, VentesController, ComptagesController, FarineController, InvendusController, CloturesController, RepasController, WaveController, VersementsController, DechargesController, SacsController, MatieresController, JournalController, MouvementsController]
+// Factures des dépenses ; les photos se lisent une par une
+@Controller('factures')
+export class FacturesController {
+  constructor(private readonly s: FacturesService) {}
+  @Get() lister(@Query() p: PeriodeDto) { return this.s.lister({ debut: p.debut, fin: p.fin }) }
+  @Get(':id') lire(@Param('id') id: string) { return this.s.lire(id) }
+  @Post() creer(@Body() b: FactureDto) { return this.s.creer(b) }
+  @Put(':id') enregistrer(@Param('id') id: string, @Body() b: FactureDto) { return this.s.enregistrer({ ...b, id }) }
+  @Delete(':id') supprimer(@Param('id') id: string) { return this.s.supprimer(id) }
+  @Post(':id/photos') ajouterPhoto(@Param('id') id: string, @Body() b: PhotoDto) { return this.s.ajouterPhoto(id, b.id, b.image) }
+  @Get(':id/photos/:photo') lirePhoto(@Param('id') id: string, @Param('photo') photo: string) { return this.s.lirePhoto(id, photo) }
+}
+
+export const CONTROLEURS_COLLECTIONS = [ProduitsController, DepensesController, AbonnementsController, LivraisonsController, VentesController, ComptagesController, FarineController, InvendusController, CloturesController, RepasController, WaveController, VersementsController, DechargesController, SacsController, MatieresController, JournalController, MouvementsController, FacturesController]

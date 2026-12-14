@@ -45,7 +45,9 @@ La configuration se trouve dans `.env` (voir `.env.example`) : `DB_HOST`, `DB_PO
 | `decharges` | Décharges : somme remise au propriétaire pour une période (`debut`, `fin`, `date` de remise, `total` de la période, `montant` remis, `reste` en caisse pour note, `signature` en image dataURL, `numero` DEC-AAAAMM-NNN ; `proprietaire`, `remisPar`, `note` dans `extra`) |
 | `matieres` | Matières premières : `nom`, `unite` (kg, L, unité…), `prix` d’une unité en FCFA (2 décimales). Les recettes sont dans les produits (`recette` : `rendement`, `ingredients` [{ `matiereId`, `quantite` }], `autresFrais`), colonne `extra` |
 | `mouvements_stock` | Stock des matières premières : `date`, `matiereId`, `type` (`achat`, `inventaire` = quantité comptée, `perte`), `quantite` (3 décimales), `prix` d’une unité (achats). La consommation de la production est calculée par l’application à partir des recettes |
-| `journal` | Journal des modifications : `date` du jour concerné, `le` (date-heure), `action` (`cloture`, `reouverture`, `livraison-absente`), `details` (motif, chiffres avant/après). Ajout seulement : une entrée existante n’est jamais modifiée, la suppression est refusée (403) |
+| `factures` | Factures des dépenses : `reference` (F-AAAA-NNN), `numero` du fournisseur, `fournisseur`, `date`, `montant`, `depenses` (identifiants couverts), `photos` ([{ `id`, `le`, `taille` }]) |
+| `facture_photos` | Images des factures (3 Mo au plus chacune), lues une par une. Elles ne sont **pas** dans `/donnees` ni dans les exports, et restent en base quand la facture est supprimée |
+| `journal` | Journal des modifications : `date` du jour concerné, `le` (date-heure), `action` (`cloture`, `reouverture`, `livraison-absente`, `facture`), `details` (motif, chiffres avant/après). Ajout seulement : une entrée existante n’est jamais modifiée, la suppression est refusée (403) |
 
 Les identifiants sont ceux créés par l'application. La colonne `extra` (JSON) conserve tout champ non prévu, pour qu'aucune donnée ne soit perdue.
 
@@ -191,6 +193,11 @@ Dans `/inventaire` (sans `activite`), `wave.total` est le total reçu par Wave e
 | GET | `/mouvements?debut=&fin=` | Mouvements de stock des matières premières |
 | GET / PUT / DELETE | `/mouvements/:id` | Lire, enregistrer (`type` achat / inventaire / perte, `quantite` ≥ 0), supprimer |
 | POST | `/mouvements` | Créer |
+| GET | `/factures?debut=&fin=` | Factures des dépenses |
+| GET / PUT / DELETE | `/factures/:id` | Lire, enregistrer (`fournisseur`, `date`, `montant` ≥ 0), supprimer (les photos restent) |
+| POST | `/factures` | Créer |
+| POST | `/factures/:id/photos` | Ajouter une photo (`{ id, image }`, image en dataURL JPG, PNG ou WebP) |
+| GET | `/factures/:id/photos/:photo` | Lire une photo |
 | GET | `/journal?debut=&fin=` | Journal des modifications (filtré sur le jour concerné) |
 | GET / PUT | `/journal/:id` | Lire, ajouter une entrée (si l’entrée existe déjà, elle est renvoyée sans changement) |
 | POST | `/journal` | Ajouter une entrée |
