@@ -55,9 +55,11 @@ const bornesMois = (prefixe: string) => {
   return { debut: `${prefixe}-01`, fin: `${prefixe}-${String(dernier).padStart(2, '0')}` }
 }
 const cleClient = (nom: string) => nom.trim().toLowerCase()
-const montantLivraison = (l: Objet) => (l.lignes || []).reduce((t: number, x: Objet) => t + x.quantite * x.prix, 0)
+// Pains gardés par le client : quantité livrée − pains retournés (x.retour)
+const qteNette = (x: Objet) => (x.quantite || 0) - Math.max(0, Math.min(Number(x.retour) || 0, x.quantite || 0))
+const montantLivraison = (l: Objet) => (l.lignes || []).reduce((t: number, x: Objet) => t + qteNette(x) * x.prix, 0)
 const estPayee = (l: Objet) => !!l.paye || montantLivraison(l) > 0
-const quantiteLivraison = (l: Objet) => (l.lignes || []).reduce((t: number, x: Objet) => t + x.quantite, 0)
+const quantiteLivraison = (l: Objet) => (l.lignes || []).reduce((t: number, x: Objet) => t + qteNette(x), 0)
 const LIBELLES_STATUT: Record<string, string> = { 'a-livrer': 'Remise à livrer', livree: 'Livraison effectuée', annulee: 'Livraison annulée' }
 
 @Injectable()

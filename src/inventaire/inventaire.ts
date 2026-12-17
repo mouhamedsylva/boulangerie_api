@@ -75,11 +75,15 @@ export class InventaireService {
         const p = parId.get(x.produitId)
         if (!p) continue
         const l = ligne(p)
-        l.livre += x.quantite
-        // Pains pris dans le stock de la boutique : retirés du restant
+        // Pains retournés par le client : déduits du bon, ils reviennent dans le restant (invendus)
+        const retour = Math.max(0, Math.min(Number(x.retour) || 0, x.quantite || 0))
+        const net = x.quantite - retour
+        l.livre += net
+        // Pains pris dans le stock de la boutique : retirés du restant (retours déduits)
         if (liv.depuisBoutique === true) l.livreBoutique += x.quantite
-        l.montantLivre += x.quantite * x.prix
-        l.montant += x.quantite * x.prix
+        l.livreBoutique -= retour
+        l.montantLivre += net * x.prix
+        l.montant += net * x.prix
       }
     }
     for (const x of invendusVeille) {
